@@ -113,6 +113,17 @@ Errors are always JSON, even when the client doesn't send an `Accept` header: `4
 - Ask your agent to "remember" a decision and Boost records it in `.ai/rules`, which is meant to be committed.
 - Skills and per-machine MCP configuration are generated, not committed.
 
+### Claude Code Plugins
+
+`.claude/settings.json` enables Laravel's official plugins from [laravel/agent-skills](https://github.com/laravel/agent-skills), so Claude Code offers them as soon as you trust the project:
+
+- **laravel**: the `laravel-simplifier` agent, which reviews and simplifies recent changes the Laravel way.
+- **laravel-lsp**: Laravel-aware code intelligence (completions, hover, diagnostics, go to definition). It needs the server installed once per machine:
+
+```bash
+composer global require laravel/lsp
+```
+
 ### MCP Server
 
 Your application is itself an MCP server. `routes/ai.php` exposes `App\Mcp\Servers\AppServer` at `/mcp`, protected by the same Sanctum tokens as the rest of the API, so an agent always acts on behalf of a real user and can never see more than that user can.
