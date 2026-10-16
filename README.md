@@ -1,58 +1,188 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel API Starter Kit
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A modern, AI-first, API-only starter kit for Laravel 13. No frontend, no Blade, no Vite: just a clean JSON API with token authentication, JSON:API responses, an MCP server for AI agents and a test suite that covers every endpoint.
 
-## About Laravel
+It is built the way the official Laravel starter kits are built: the same skeleton, the same conventions, the same tooling, only with the frontend taken out and the API pieces put in.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requirements
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.4+
+- Composer
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Installation
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone <this-repository> my-api
+cd my-api
+composer setup
+composer dev
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`composer setup` installs the dependencies, creates `.env`, generates the app key, migrates the SQLite database and runs `php artisan boost:install` to set up your AI agents. `composer dev` starts the server, the queue worker and the log tail together.
 
-## Contributing
+The API is served at `http://localhost:8000/api/v1`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## What's Inside
 
-## Code of Conduct
+| Concern | Choice |
+| --- | --- |
+| Framework | Laravel 13 |
+| Authentication | Laravel Sanctum personal access tokens |
+| Responses | First-party JSON:API resources (`JsonApiResource`) |
+| AI tooling | Laravel Boost, Laravel MCP, Laravel AI SDK |
+| Testing | Pest |
+| Code style | Laravel Pint |
+| Static analysis | Larastan, level 7 |
+| CI | GitHub Actions on PHP 8.4 and 8.5 |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Endpoints
 
-## Security Vulnerabilities
+All endpoints are prefixed with `/api/v1`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Method | URI | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/register` | | Create an account and receive a token |
+| `POST` | `/login` | | Exchange credentials for a token |
+| `POST` | `/forgot-password` | | Email a password reset link |
+| `POST` | `/reset-password` | | Reset the password, revoking every token |
+| `GET` | `/email/verify/{id}/{hash}` | Signed URL | Verify the email address |
+| `POST` | `/email/verification-notification` | Token | Resend the verification email |
+| `DELETE` | `/logout` | Token | Revoke the current token |
+| `GET` | `/user` | Token | Show the authenticated user |
+| `PATCH` | `/user` | Token | Update name and email |
+| `DELETE` | `/user` | Token | Delete the account (requires `password`) |
+| `PUT` | `/user/password` | Token | Change the password, signing out other devices |
+| `GET` | `/user/tokens` | Token | List the user's tokens |
+| `DELETE` | `/user/tokens/{token}` | Token | Revoke one token |
+
+Plus `GET /up` for health checks and `/mcp` for AI agents.
+
+### Authenticating
+
+```bash
+curl -X POST http://localhost:8000/api/v1/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "taylor@laravel.com", "password": "password", "device_name": "iPhone"}'
+
+# {"token": "1|aY7HZqcozhn1vjj7lNpS..."}
+
+curl http://localhost:8000/api/v1/user -H "Authorization: Bearer 1|aY7HZqcozhn1vjj7lNpS..."
+```
+
+Every client gets its own named token (`device_name`), so a user can see where they are signed in and revoke a single device. Tokens expire after 30 days by default (`SANCTUM_EXPIRATION`, in minutes) and expired tokens are pruned daily by the scheduler.
+
+### Responses
+
+Models are returned as [JSON:API](https://jsonapi.org) documents with the `application/vnd.api+json` content type, using the JSON:API resources that ship with Laravel 13. Sparse fieldsets and includes work out of the box:
+
+```bash
+curl "http://localhost:8000/api/v1/user?fields[users]=name,email" -H "Authorization: Bearer ..."
+```
+
+```json
+{
+    "data": {
+        "id": "1",
+        "type": "users",
+        "attributes": {
+            "name": "Taylor Otwell",
+            "email": "taylor@laravel.com"
+        }
+    }
+}
+```
+
+Errors are always JSON, even when the client doesn't send an `Accept` header: `401` for guests, `422` with an `errors` bag for validation, `429` when rate limited.
+
+## AI First
+
+### Laravel Boost
+
+[Laravel Boost](https://laravel.com/docs/boost) gives your coding agent the Laravel guidelines, skills and an MCP server that can read your schema, logs and the version-specific Laravel documentation. Claude Code, Codex, Cursor and GitHub Copilot are configured in `boost.json`; edit the list and run `php artisan boost:install` to change them.
+
+- `AGENTS.md` and `CLAUDE.md` are committed and kept fresh by `boost:update` after every `composer update`.
+- The kit's own conventions live in `.ai/guidelines/api-kit.md`, so agents know this is an API-only, JSON:API, token-based app.
+- Ask your agent to "remember" a decision and Boost records it in `.ai/rules`, which is meant to be committed.
+- Skills and per-machine MCP configuration are generated, not committed.
+
+### MCP Server
+
+Your application is itself an MCP server. `routes/ai.php` exposes `App\Mcp\Servers\AppServer` at `/mcp`, protected by the same Sanctum tokens as the rest of the API, so an agent always acts on behalf of a real user and can never see more than that user can.
+
+```bash
+php artisan make:mcp-tool ListOrdersTool
+php artisan mcp:inspector mcp
+```
+
+The included `CurrentUserTool` is a small, tested example to copy from.
+
+### Laravel AI SDK
+
+The [Laravel AI SDK](https://laravel.com/docs/ai-sdk) is installed and configured (`config/ai.php`), so building agents, embeddings or structured output is one `php artisan make:agent` away. Add a provider key to `.env` to get started.
+
+## Quality
+
+```bash
+composer test        # Pint, Larastan and the test suite
+composer lint        # Fix code style
+composer types:check # Static analysis
+```
+
+`laravel/pao` is installed, so when an AI agent runs these commands it gets compact, machine-readable output instead of terminal noise.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `FRONTEND_URL` | `http://localhost:3000` | Where password reset links point |
+| `SANCTUM_EXPIRATION` | `43200` | Token lifetime in minutes |
+
+Rate limits are defined in `App\Providers\AppServiceProvider`: 60 requests per minute for the API, 5 login attempts per minute per email and IP, 6 per minute for the other sensitive endpoints. In production, passwords must be at least 12 characters, mixed case, with numbers and symbols, and not found in known data breaches.
+
+## Design Notes
+
+### What an API starter kit must have
+
+These are the features that showed up as essential across the official Laravel starter kits, the Laravel documentation and the community API kits, and how this kit provides each one:
+
+| Essential | How it's covered |
+| --- | --- |
+| Token authentication | Sanctum personal access tokens, one per device |
+| Registration and login | `RegisteredUserController`, `AccessTokenController` |
+| Logout and token revocation | Current token, any single token, all tokens on password reset |
+| Password reset | Framework password broker, links point at your frontend |
+| Email verification | Signed links that work without a token, resend endpoint |
+| Profile management | Show, update (re-verifies a changed email), delete |
+| Consistent JSON errors | `PrefersJsonResponses` plus JSON exception rendering |
+| Rate limiting | Global API limiter plus stricter limits on auth endpoints |
+| Validation | Form Requests and shared rule traits in `app/Concerns` |
+| Resource transformation | JSON:API resources, sparse fieldsets, includes |
+| Versioning | `/api/v1` through `apiPrefix` |
+| Secure defaults | Strict models, immutable dates, no destructive commands in production, strong passwords |
+| Health check | `/up` |
+| Tests | Pest feature tests for every endpoint |
+| Code quality | Pint, Larastan and CI |
+| AI tooling | Boost, MCP server, AI SDK |
+
+### Laravel 13 features in use
+
+- JSON:API resources for every model response.
+- PHP attributes for configuration: `#[Fillable]` and `#[Hidden]` on the model, `#[CurrentUser]` injection and `#[IsReadOnly]` annotations in the MCP tool.
+- `PrefersJsonResponses` middleware, so clients don't need to send `Accept: application/json`.
+- `php artisan dev` through `composer dev`.
+
+### Deliberately not included
+
+Each of these is a good idea for some APIs and dead weight for others, so they're left for you to add:
+
+- **OAuth2 (Laravel Passport)**: needed if third-party apps, or MCP clients that expect OAuth, must authenticate. Run `php artisan install:api --passport` and `Mcp::oauthRoutes()`.
+- **Two-factor authentication and passkeys**: provided by Laravel Fortify in the official starter kits.
+- **OpenAPI documentation**: [Scramble](https://scramble.dedoc.co) generates it from your code with no annotations.
+- **Filtering and sorting**: [Spatie Query Builder](https://spatie.be/docs/laravel-query-builder) pairs well with JSON:API resources.
+- **Roles and permissions**: start with Laravel's policies and gates; reach for a package when they're not enough.
+- **Monitoring**: Laravel Nightwatch, Pulse or Telescope.
+- **Social login**: Laravel Socialite.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The Laravel API Starter Kit is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
