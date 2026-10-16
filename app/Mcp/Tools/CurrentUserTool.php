@@ -4,8 +4,6 @@ namespace App\Mcp\Tools;
 
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -28,15 +26,5 @@ class CurrentUserTool extends Tool
             'email' => $user->email,
             'email_verified' => $user->hasVerifiedEmail(),
         ]);
-    }
-
-    /**
-     * Get the tool's input schema.
-     *
-     * @return array<string, Type>
-     */
-    public function schema(JsonSchema $schema): array
-    {
-        return [];
     }
 }

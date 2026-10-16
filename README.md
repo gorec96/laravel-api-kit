@@ -206,7 +206,7 @@ These are the features that showed up as essential across the official Laravel s
 
 Each of these is a good idea for some APIs and dead weight for others, so they're left for you to add:
 
-- **OAuth2 (Laravel Passport)**: needed if third-party apps, or MCP clients that expect OAuth, must authenticate. Run `php artisan install:api --passport` and `Mcp::oauthRoutes()`.
+- **OAuth 2.1 (Laravel Passport)**: needed for third-party apps and for MCP clients that only speak OAuth. The authorization flow needs a browser login and a consent page, so it brings web routes and views into the app. Following the [Laravel MCP docs](https://laravel.com/docs/mcp#authentication), the kit stays on Sanctum until you need it. To add it: install [Passport](https://laravel.com/docs/passport#installation), publish the consent view with `php artisan vendor:publish --tag=mcp-views`, register it with `Passport::authorizationView()`, add a login page, then call `Mcp::oauthRoutes()` and protect the server with `auth:api` in `routes/ai.php`.
 - **Two-factor authentication and passkeys**: provided by Laravel Fortify in the official starter kits.
 - **Filtering and sorting**: [Spatie Query Builder](https://spatie.be/docs/laravel-query-builder) pairs well with JSON:API resources.
 - **Roles and permissions**: start with Laravel's policies and gates; reach for a package when they're not enough.
