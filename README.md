@@ -108,7 +108,7 @@ Errors are always JSON, even when the client doesn't send an `Accept` header: `4
 
 [Laravel Boost](https://laravel.com/docs/boost) gives your coding agent the Laravel guidelines, skills and an MCP server that can read your schema, logs and the version-specific Laravel documentation. Claude Code is configured in `boost.json`; add more agents (`codex`, `cursor`, `copilot`, ...) to its `agents` list and run `php artisan boost:install` to set them up.
 
-- `CLAUDE.md` is committed and kept fresh by `boost:update` after every `composer update`.
+- `AGENTS.md` is the single guidelines file for every agent, kept fresh by `boost:update` after every `composer update`. `CLAUDE.md` just imports it (`@AGENTS.md`), as set in `config/boost.php`.
 - `.ai/guidelines/foundation.blade.php` overrides Boost's foundation guideline to drop its frontend bundling advice, which doesn't apply to an API.
 - The kit's own conventions live in `.ai/guidelines/api-kit.md`, so agents know this is an API-only, JSON:API, token-based app.
 - Ask your agent to "remember" a decision and Boost records it in `.ai/rules`, which is meant to be committed.
