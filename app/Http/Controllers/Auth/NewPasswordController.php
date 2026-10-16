@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,11 +13,14 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+#[Group('Password Reset', weight: 2)]
 class NewPasswordController extends Controller
 {
     use PasswordValidationRules;
 
     /**
+     * Reset the password.
+     *
      * Reset the user's password using a password reset token.
      */
     public function store(Request $request): JsonResponse

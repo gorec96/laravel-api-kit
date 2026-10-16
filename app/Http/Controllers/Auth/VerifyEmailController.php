@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 
+#[Group('Email Verification', weight: 3)]
 class VerifyEmailController extends Controller
 {
     /**
+     * Verify the email address.
+     *
      * Mark the user's email address as verified.
      *
      * The frontend calls this signed path from the link in the email, without
