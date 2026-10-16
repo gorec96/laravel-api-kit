@@ -32,7 +32,7 @@ class TokenResource extends JsonApiResource
     public function toMeta(Request $request): array
     {
         return [
-            'current' => $request->user()?->currentAccessToken()?->is($this->resource) ?? false,
+            'current' => $this->resource->is($request->user()?->currentAccessToken()),
         ];
     }
 }

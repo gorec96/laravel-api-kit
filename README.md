@@ -33,6 +33,7 @@ The API is served at `http://localhost:8000/api/v1`.
 | Testing | Pest |
 | Code style | Laravel Pint |
 | Static analysis | Larastan, level 7 |
+| API documentation | Scramble (OpenAPI 3.1) |
 | CI | GitHub Actions on PHP 8.4 and 8.5 |
 
 ## Endpoints
@@ -127,6 +128,16 @@ The included `CurrentUserTool` is a small, tested example to copy from.
 
 The [Laravel AI SDK](https://laravel.com/docs/ai-sdk) is installed and configured (`config/ai.php`), so building agents, embeddings or structured output is one `php artisan make:agent` away. Add a provider key to `.env` to get started.
 
+## API Documentation
+
+[Scramble](https://scramble.dedoc.co) generates an OpenAPI 3.1 document straight from your routes, Form Requests and resources, with no annotations to keep in sync. Bearer authentication is documented on every `auth:sanctum` route.
+
+- `http://localhost:8000/docs/api` is the interactive reference, with "try it" support.
+- `http://localhost:8000/docs/api.json` is the raw document, ready for client generators and Postman.
+- `php artisan scramble:export` writes it to `api.json`.
+
+The docs are only reachable in the `local` environment. To expose them elsewhere, define a `viewApiDocs` gate.
+
 ## Quality
 
 ```bash
@@ -170,6 +181,7 @@ These are the features that showed up as essential across the official Laravel s
 | Tests | Pest feature tests for every endpoint |
 | Code quality | Pint, Larastan and CI |
 | AI tooling | Boost, MCP server, AI SDK |
+| API documentation | Scramble, generated from the code |
 
 ### Laravel 13 features in use
 
@@ -184,7 +196,6 @@ Each of these is a good idea for some APIs and dead weight for others, so they'r
 
 - **OAuth2 (Laravel Passport)**: needed if third-party apps, or MCP clients that expect OAuth, must authenticate. Run `php artisan install:api --passport` and `Mcp::oauthRoutes()`.
 - **Two-factor authentication and passkeys**: provided by Laravel Fortify in the official starter kits.
-- **OpenAPI documentation**: [Scramble](https://scramble.dedoc.co) generates it from your code with no annotations.
 - **Filtering and sorting**: [Spatie Query Builder](https://spatie.be/docs/laravel-query-builder) pairs well with JSON:API resources.
 - **Roles and permissions**: start with Laravel's policies and gates; reach for a package when they're not enough.
 - **Monitoring**: Laravel Nightwatch, Pulse or Telescope.

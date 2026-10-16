@@ -1,0 +1,16 @@
+<?php
+
+test('the openapi document is served locally', function () {
+    app()->detectEnvironment(fn () => 'local');
+
+    $document = $this->getJson('/docs/api.json')->assertOk()->json();
+
+    expect($document['components']['securitySchemes']['http']['scheme'])->toBe('bearer')
+        ->and($document['paths']['/v1/login']['post']['security'])->toBe([])
+        ->and($document['paths']['/v1/user']['get']['responses']['200']['content'])->toHaveKey('application/vnd.api+json');
+});
+
+test('the documentation is hidden outside the local environment', function () {
+    $this->get('/docs/api')->assertForbidden();
+    $this->getJson('/docs/api.json')->assertForbidden();
+});
