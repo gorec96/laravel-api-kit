@@ -110,8 +110,9 @@ Errors are always JSON, even when the client doesn't send an `Accept` header: `4
 
 - `AGENTS.md` is the single guidelines file for every agent, kept fresh by `boost:update` after every `composer update`. `CLAUDE.md` just imports it (`@AGENTS.md`), as set in `config/boost.php`.
 - `.ai/guidelines/foundation.blade.php` overrides Boost's foundation guideline to drop its frontend bundling advice, which doesn't apply to an API.
-- The kit's own conventions live in `.ai/guidelines/api-kit.md`, so agents know this is an API-only, JSON:API, token-based app.
-- Ask your agent to "remember" a decision and Boost records it in `.ai/rules`, which is meant to be committed.
+- The kit's own conventions live in `.ai/guidelines/api-kit.blade.php`, so agents know this is an API-only, JSON:API, token-based app.
+- Scoped guidelines are on (`config/boost.php`): conventions that only apply to some paths, such as routes, HTTP code or tests, live in `.ai/rules/boost` and are loaded only when an agent touches those files. `.ai/rules/index.md` maps each glob to its rule file.
+- Ask your agent to "remember" a decision and Boost records it as a project rule in `.ai/rules`. Commit it so your team and every agent inherit it.
 - Skills and per-machine MCP configuration are generated, not committed.
 
 ### Claude Code Plugins

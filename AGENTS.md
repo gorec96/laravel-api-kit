@@ -5,27 +5,7 @@
 
 This application is an API only Laravel application. There is no frontend, no Blade views, no Vite and no web routes. Every response is JSON.
 
-### Routing
-
-- All endpoints live in `routes/api.php` and are served under the `/api/v1` prefix (configured with `apiPrefix` in `bootstrap/app.php`).
-- Authenticated endpoints go inside the `auth:sanctum` group. Sensitive endpoints get a `throttle` middleware.
-- The MCP server lives in `routes/ai.php` at `/mcp` and uses the same Sanctum tokens.
-
-### Authentication
-
-- Clients authenticate with Sanctum personal access tokens: `Authorization: Bearer <token>`. Tokens are issued by `POST /api/v1/register` and `POST /api/v1/login`, which both require a `device_name`.
-- Never add session or cookie based auth flows, CSRF endpoints or redirects. Guests get a JSON `401`.
-- Links sent by email point at `config('app.frontend_url')`, never at a web route of this application.
-
-### Responses
-
-- Return Eloquent models through JSON:API resources (`php artisan make:resource PostResource --json-api`), which extend `Illuminate\Http\Resources\JsonApi\JsonApiResource` and declare `$attributes` and `$relationships`.
-- Actions that don't return a resource answer with `response()->noContent()` or a small `['message' => ...]` JSON body.
-- Validation lives in Form Requests. Shared rules live in the traits in `app/Concerns`.
-
-### Testing
-
-- Tests are written with Pest. Every endpoint has feature tests in `tests/Feature`, using `Sanctum::actingAs()` or a real token via `withToken()` when the current token matters.
+- Clients authenticate with Sanctum personal access tokens: `Authorization: Bearer <token>`. Never add session or cookie based auth flows, CSRF endpoints or redirects. Guests get a JSON `401`.
 - Run `composer test` before finishing: it runs Pint, Larastan and the test suite.
 
 === foundation rules ===
@@ -140,23 +120,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - If you're creating a generic PHP class, use `php artisan make:class`.
 - Pass `--no-interaction` to all Artisan commands to ensure they work without user input. You should also pass the correct `--options` to ensure correct behavior.
 
-### Model Creation
-
-- When creating new models, create useful factories and seeders for them too. Ask the user if they need any other things, using `php artisan make:model --help` to check the available options.
-
-## APIs & Eloquent Resources
-
-- For APIs, default to using Eloquent API Resources and API versioning unless existing API routes do not, then you should follow existing application convention.
-
 ## URL Generation
 
 - When generating links to other pages, prefer named routes and the `route()` function.
-
-## Testing
-
-- When creating models for tests, use the factories for the models. Check if the factory has custom states that can be used before manually setting up the model.
-- Faker: Use methods such as `$this->faker->word()` or `fake()->randomDigit()`. Follow existing conventions whether to use `$this->faker` or `fake()`.
-- When creating tests, make use of `php artisan make:test [options] {name}` to create a feature test, and pass `--unit` to create a unit test. Most tests should be feature tests.
 
 === pint/core rules ===
 
@@ -164,22 +130,6 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
 - Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
-
-=== pest/core rules ===
-
-# Pest
-
-- This project uses Pest. Create tests with `php artisan make:test --pest {name}`.
-- Do not include the test suite directory in `{name}`. Use `SomeFeatureTest`, not `Feature/SomeFeatureTest`.
-- Read the `testing-best-practices` skill for guidance on coverage, naming, structure, dependency isolation, and review.
-- Do not delete tests or test files without approval. They are part of the application.
-
-## Running Tests
-
-- Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
-- Rerun a test after each change to it.
-- Run `vendor/bin/pest` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
-- After the feature tests pass, ask the user to run the complete suite with `php artisan test --compact`.
 
 === dedoc/scramble/core rules ===
 
