@@ -1,25 +1,28 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TokenResource;
+use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
-use Illuminate\Http\Request;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 #[Group('Tokens', weight: 5)]
-class TokenController extends Controller
+final class TokenController extends Controller
 {
     /**
      * List the tokens.
      *
      * List the API tokens issued to the user.
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(#[CurrentUser] User $user): AnonymousResourceCollection
     {
-        return TokenResource::collection($request->user()->tokens()->latest('id')->get());
+        return TokenResource::collection($user->tokens()->latest('id')->get());
     }
 
     /**
@@ -27,9 +30,9 @@ class TokenController extends Controller
      *
      * Revoke one of the user's API tokens.
      */
-    public function destroy(Request $request, string $token): Response
+    public function destroy(#[CurrentUser] User $user, string $token): Response
     {
-        $request->user()->tokens()->findOrFail($token)->delete();
+        $user->tokens()->findOrFail($token)->delete();
 
         return response()->noContent();
     }

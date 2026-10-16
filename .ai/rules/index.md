@@ -12,4 +12,5 @@ Before planning or editing, find the row whose globs match the file's path and r
 | config/** | .ai/rules/config.md |
 | app/Http/Controllers/** | .ai/rules/controllers.md |
 | app/Http/** | .ai/rules/http.md |
+| **/*.php | .ai/rules/php.md |
 | routes/api.php | .ai/rules/routes.md |

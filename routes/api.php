@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\Auth\AccessTokenController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -31,7 +33,7 @@ Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
     ->middleware(['signed:relative', 'throttle:6,1'])
     ->name('verification.verify');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware('auth:sanctum')->group(function (): void {
     Route::delete('/logout', [AccessTokenController::class, 'destroy'])->name('logout');
 
     Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])

@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 #[Group('Authentication', weight: 1)]
-class AccessTokenController extends Controller
+final class AccessTokenController extends Controller
 {
     /**
      * Log in.
@@ -22,7 +25,7 @@ class AccessTokenController extends Controller
         $user = $request->authenticate();
 
         return response()->json([
-            'token' => $user->createToken($request->string('device_name'))->plainTextToken,
+            'token' => $user->createToken($request->string('device_name')->toString())->plainTextToken,
         ]);
     }
 
@@ -31,9 +34,9 @@ class AccessTokenController extends Controller
      *
      * Revoke the token used to authenticate the current request.
      */
-    public function destroy(Request $request): Response
+    public function destroy(#[CurrentUser] User $user): Response
     {
-        $request->user()->currentAccessToken()->delete();
+        $user->currentAccessToken()->delete();
 
         return response()->noContent();
     }

@@ -1,7 +1,9 @@
 <?php
 
-test('the openapi document is served locally', function () {
-    app()->detectEnvironment(fn () => 'local');
+declare(strict_types=1);
+
+test('the openapi document is served locally', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
 
     $document = $this->getJson('/docs/api.json')->assertOk()->json();
 
@@ -10,8 +12,8 @@ test('the openapi document is served locally', function () {
         ->and($document['paths']['/v1/user']['get']['responses']['200']['content'])->toHaveKey('application/vnd.api+json');
 });
 
-test('the interactive reference is served locally, without a third-party proxy', function () {
-    app()->detectEnvironment(fn () => 'local');
+test('the interactive reference is served locally, without a third-party proxy', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
 
     $this->get('/docs/api')
         ->assertOk()
@@ -19,7 +21,7 @@ test('the interactive reference is served locally, without a third-party proxy',
         ->assertDontSee('proxy.scalar.com');
 });
 
-test('the documentation is hidden outside the local environment', function () {
+test('the documentation is hidden outside the local environment', function (): void {
     $this->get('/docs/api')->assertForbidden();
     $this->getJson('/docs/api.json')->assertForbidden();
 });

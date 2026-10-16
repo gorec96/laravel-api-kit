@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\User;
 
-test('the user can list their tokens', function () {
+test('the user can list their tokens', function (): void {
     $user = User::factory()->create();
     $current = $user->createToken('laptop');
     $user->createToken('phone');
@@ -18,7 +20,7 @@ test('the user can list their tokens', function () {
         ->assertJsonPath('data.1.meta.current', true);
 });
 
-test('the user can revoke one of their tokens', function () {
+test('the user can revoke one of their tokens', function (): void {
     $user = User::factory()->create();
     $current = $user->createToken('laptop');
     $phone = $user->createToken('phone');
@@ -30,7 +32,7 @@ test('the user can revoke one of their tokens', function () {
     expect($user->tokens()->pluck('id')->all())->toBe([$current->accessToken->id]);
 });
 
-test('the user can not revoke tokens of other users', function () {
+test('the user can not revoke tokens of other users', function (): void {
     $user = User::factory()->create();
     $foreign = User::factory()->create()->createToken('foreign');
 

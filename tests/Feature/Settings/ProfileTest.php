@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 
-test('the user is returned as a json:api resource', function () {
+test('the user is returned as a json:api resource', function (): void {
     Sanctum::actingAs($user = User::factory()->create());
 
     $this->getJson('/api/v1/user')
@@ -17,7 +19,7 @@ test('the user is returned as a json:api resource', function () {
         ->assertJsonMissingPath('data.attributes.password');
 });
 
-test('sparse fieldsets are supported', function () {
+test('sparse fieldsets are supported', function (): void {
     Sanctum::actingAs(User::factory()->create());
 
     $response = $this->getJson('/api/v1/user?fields[users]=name')->assertOk();
@@ -25,7 +27,7 @@ test('sparse fieldsets are supported', function () {
     expect(array_keys($response->json('data.attributes')))->toBe(['name']);
 });
 
-test('the profile can be updated', function () {
+test('the profile can be updated', function (): void {
     Sanctum::actingAs($user = User::factory()->create());
 
     $this->patchJson('/api/v1/user', [
@@ -36,7 +38,7 @@ test('the profile can be updated', function () {
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 });
 
-test('changing the email requires verifying it again', function () {
+test('changing the email requires verifying it again', function (): void {
     Notification::fake();
 
     Sanctum::actingAs($user = User::factory()->create());
@@ -51,7 +53,7 @@ test('changing the email requires verifying it again', function () {
     Notification::assertSentTo($user, VerifyEmail::class);
 });
 
-test('the account can be deleted with the correct password', function () {
+test('the account can be deleted with the correct password', function (): void {
     $user = User::factory()->create();
     $user->createToken('phone');
 
@@ -63,7 +65,7 @@ test('the account can be deleted with the correct password', function () {
         ->and($user->tokens()->count())->toBe(0);
 });
 
-test('the account is not deleted with the wrong password', function () {
+test('the account is not deleted with the wrong password', function (): void {
     Sanctum::actingAs($user = User::factory()->create());
 
     $this->deleteJson('/api/v1/user', ['password' => 'wrong-password'])

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -10,7 +12,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 
 #[Group('Authentication', weight: 1)]
-class RegisteredUserController extends Controller
+final class RegisteredUserController extends Controller
 {
     /**
      * Register.
@@ -19,12 +21,16 @@ class RegisteredUserController extends Controller
      */
     public function store(RegisterRequest $request): JsonResponse
     {
-        $user = User::create($request->safe()->only(['name', 'email', 'password']));
+        $user = User::create([
+            'name' => $request->string('name')->toString(),
+            'email' => $request->string('email')->toString(),
+            'password' => $request->string('password')->toString(),
+        ]);
 
         event(new Registered($user));
 
         return response()->json([
-            'token' => $user->createToken($request->string('device_name'))->plainTextToken,
+            'token' => $user->createToken($request->string('device_name')->toString())->plainTextToken,
         ], 201);
     }
 }

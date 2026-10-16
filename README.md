@@ -31,8 +31,10 @@ The API is served at `http://localhost:8000/api/v1`.
 | Responses | First-party JSON:API resources (`JsonApiResource`) |
 | AI tooling | Laravel Boost, Laravel MCP, Laravel AI SDK |
 | Testing | Pest |
-| Code style | Laravel Pint |
-| Static analysis | Larastan, level 7 |
+| Code style | Laravel Pint, strict preset (`strict_types`, final classes, strict comparison) |
+| Static analysis | Larastan, level max + phpstan-strict-rules |
+| Refactoring | Rector (type declarations, dead code, code quality) |
+| Type coverage | Pest type coverage, 100% required |
 | API documentation | Scramble (OpenAPI 3.1) |
 | CI | GitHub Actions on PHP 8.4 and 8.5 |
 
@@ -154,9 +156,10 @@ The docs are only reachable in the `local` environment. To expose them elsewhere
 ## Quality
 
 ```bash
-composer test        # Pint, Larastan and the test suite
+composer test        # Rector (dry-run), Pint, Larastan, type coverage and the test suite
+composer refactor    # Apply Rector refactorings
 composer lint        # Fix code style
-composer types:check # Static analysis
+composer test:types  # Static analysis
 ```
 
 `laravel/pao` is installed, so when an AI agent runs these commands it gets compact, machine-readable output instead of terminal noise.
@@ -189,10 +192,10 @@ These are the features that showed up as essential across the official Laravel s
 | Validation | Form Requests and shared rule traits in `app/Concerns` |
 | Resource transformation | JSON:API resources, sparse fieldsets, includes |
 | Versioning | `/api/v1` through `apiPrefix` |
-| Secure defaults | Strict models, immutable dates, no destructive commands in production, strong passwords |
+| Secure defaults | Strict models, automatic eager loading, immutable dates, no destructive commands in production, strong passwords, no stray HTTP calls in tests |
 | Health check | `/up` |
 | Tests | Pest feature tests for every endpoint |
-| Code quality | Pint, Larastan and CI |
+| Code quality | Rector, Pint, Larastan and CI |
 | AI tooling | Boost, MCP server, AI SDK |
 | API documentation | Scramble, generated from the code |
 

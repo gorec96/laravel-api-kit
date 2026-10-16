@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -22,7 +24,7 @@ function verificationPath(User $user): string
     return $query['url'];
 }
 
-test('the email can be verified from the link, without a token', function () {
+test('the email can be verified from the link, without a token', function (): void {
     Event::fake();
 
     $user = User::factory()->unverified()->create();
@@ -34,7 +36,7 @@ test('the email can be verified from the link, without a token', function () {
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 });
 
-test('the email is not verified with an invalid hash', function () {
+test('the email is not verified with an invalid hash', function (): void {
     $user = User::factory()->unverified()->create();
 
     $path = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
@@ -47,7 +49,7 @@ test('the email is not verified with an invalid hash', function () {
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
 });
 
-test('the email is not verified with a tampered link', function () {
+test('the email is not verified with a tampered link', function (): void {
     $user = User::factory()->unverified()->create();
     $other = User::factory()->unverified()->create();
 
@@ -58,7 +60,7 @@ test('the email is not verified with a tampered link', function () {
     expect($other->fresh()->hasVerifiedEmail())->toBeFalse();
 });
 
-test('the email is not verified with an expired link', function () {
+test('the email is not verified with an expired link', function (): void {
     $user = User::factory()->unverified()->create();
 
     $path = verificationPath($user);
@@ -68,7 +70,7 @@ test('the email is not verified with an expired link', function () {
     $this->getJson($path)->assertForbidden();
 });
 
-test('a new verification link can be requested', function () {
+test('a new verification link can be requested', function (): void {
     Notification::fake();
 
     Sanctum::actingAs($user = User::factory()->unverified()->create());

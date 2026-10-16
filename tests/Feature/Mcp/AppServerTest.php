@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Mcp\Servers\AppServer;
 use App\Mcp\Tools\CurrentUserTool;
 use App\Models\User;
 
-test('agents can read the current user', function () {
+test('agents can read the current user', function (): void {
     $user = User::factory()->create();
 
     AppServer::actingAs($user)
@@ -17,7 +19,7 @@ test('agents can read the current user', function () {
         ]);
 });
 
-test('the mcp endpoint requires a token', function () {
+test('the mcp endpoint requires a token', function (): void {
     $this->postJson('/mcp', [
         'jsonrpc' => '2.0',
         'id' => 1,
@@ -25,7 +27,7 @@ test('the mcp endpoint requires a token', function () {
     ])->assertUnauthorized();
 });
 
-test('the mcp endpoint lists tools for token holders', function () {
+test('the mcp endpoint lists tools for token holders', function (): void {
     $token = User::factory()->create()->createToken('agent')->plainTextToken;
 
     $this->withToken($token)->postJson('/mcp', [
@@ -35,7 +37,7 @@ test('the mcp endpoint lists tools for token holders', function () {
     ])->assertOk()->assertJsonPath('result.tools.0.name', 'current-user-tool');
 });
 
-test('tools act on behalf of the token owner', function () {
+test('tools act on behalf of the token owner', function (): void {
     $user = User::factory()->create();
 
     $this->withToken($user->createToken('agent')->plainTextToken)->postJson('/mcp', [

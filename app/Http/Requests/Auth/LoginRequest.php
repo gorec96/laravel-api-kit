@@ -1,14 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\Attributes\FailOnUnknownFields;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-class LoginRequest extends FormRequest
+#[FailOnUnknownFields]
+final class LoginRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.
@@ -31,9 +35,9 @@ class LoginRequest extends FormRequest
      */
     public function authenticate(): User
     {
-        $user = User::where('email', $this->string('email'))->first();
+        $user = User::where('email', $this->string('email')->toString())->first();
 
-        if (! $user || ! Hash::check($this->string('password'), $user->password)) {
+        if ($user === null || ! Hash::check($this->string('password')->toString(), $user->password)) {
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);

@@ -1,6 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
 
 parameters:
     paths:
@@ -10,4 +11,10 @@ parameters:
         - database/
         - routes/
 
-    level: 7
+    level: max
+
+    reportUnmatchedIgnoredErrors: true
+
+    strictRules:
+        # Eloquent forwards builder and macro calls, so this rule only reports false positives on Laravel code...
+        dynamicCallOnStaticMethod: false

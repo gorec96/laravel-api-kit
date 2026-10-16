@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
-test('the password can be updated, signing out the other devices', function () {
+test('the password can be updated, signing out the other devices', function (): void {
     $user = User::factory()->create();
     $current = $user->createToken('current');
     $user->createToken('other');
@@ -18,7 +20,7 @@ test('the password can be updated, signing out the other devices', function () {
         ->and($user->tokens()->pluck('id')->all())->toBe([$current->accessToken->id]);
 });
 
-test('the current password must be correct', function () {
+test('the current password must be correct', function (): void {
     $user = User::factory()->create();
 
     $this->withToken($user->createToken('current')->plainTextToken)->putJson('/api/v1/user/password', [

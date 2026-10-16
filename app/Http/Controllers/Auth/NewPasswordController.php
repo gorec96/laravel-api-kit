@@ -1,39 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
-use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\NewPasswordRequest;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 #[Group('Password Reset', weight: 2)]
-class NewPasswordController extends Controller
+final class NewPasswordController extends Controller
 {
-    use PasswordValidationRules;
-
     /**
      * Reset the password.
      *
      * Reset the user's password using a password reset token.
      */
-    public function store(Request $request): JsonResponse
+    public function store(NewPasswordRequest $request): JsonResponse
     {
-        $request->validate([
-            'token' => ['required', 'string'],
-            'email' => ['required', 'email'],
-            'password' => $this->passwordRules(),
-        ]);
-
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user, string $password) {
+            function (User $user, string $password): void {
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
@@ -48,10 +41,10 @@ class NewPasswordController extends Controller
 
         if ($status !== Password::PasswordReset) {
             throw ValidationException::withMessages([
-                'email' => [__($status)],
+                'email' => [__(is_string($status) ? $status : Password::InvalidToken)],
             ]);
         }
 
-        return response()->json(['message' => __($status)]);
+        return response()->json(['message' => __(Password::PasswordReset)]);
     }
 }

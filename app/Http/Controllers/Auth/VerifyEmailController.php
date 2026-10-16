@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -9,7 +11,7 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 
 #[Group('Email Verification', weight: 3)]
-class VerifyEmailController extends Controller
+final class VerifyEmailController extends Controller
 {
     /**
      * Verify the email address.

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -9,7 +11,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 /**
  * @mixin PersonalAccessToken
  */
-class TokenResource extends JsonApiResource
+final class TokenResource extends JsonApiResource
 {
     /**
      * The resource's attributes.
@@ -32,7 +34,7 @@ class TokenResource extends JsonApiResource
     public function toMeta(Request $request): array
     {
         return [
-            'current' => $this->resource->is($request->user()?->currentAccessToken()),
+            'current' => $this->is($request->user()?->currentAccessToken()),
         ];
     }
 }

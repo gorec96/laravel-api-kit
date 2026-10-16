@@ -6,7 +6,7 @@
 This application is an API only Laravel application. There is no frontend, no Blade views, no Vite and no web routes. Every response is JSON.
 
 - Clients authenticate with Sanctum personal access tokens: `Authorization: Bearer <token>`. Never add session or cookie based auth flows, CSRF endpoints or redirects. Guests get a JSON `401`.
-- Run `composer test` before finishing: it runs Pint, Larastan and the test suite.
+- Run `composer test` before finishing: it runs Rector (dry-run), Pint, Larastan (level max + strict rules), 100% type coverage and the test suite. Every PHP file declares `strict_types`.
 
 === foundation rules ===
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use App\Models\User;
@@ -16,8 +18,9 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use LogicException;
 
-class AppServiceProvider extends ServiceProvider
+final class AppServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
@@ -40,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Configure default behaviors for production-ready applications.
      */
-    protected function configureDefaults(): void
+    private function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
 
@@ -51,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(
             ! app()->isProduction(),
         );
+
+        Model::automaticallyEagerLoadRelationships();
 
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
@@ -66,14 +71,12 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Configure the application's rate limiters.
      */
-    protected function configureRateLimiting(): void
+    private function configureRateLimiting(): void
     {
-        RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
-        });
+        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)->by($request->user()->id ?? $request->ip()));
 
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip());
+        RateLimiter::for('login', function (Request $request): Limit {
+            $throttleKey = Str::transliterate(Str::lower($request->string('email')->toString()).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
         });
@@ -82,23 +85,27 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Configure the URLs sent to users, which point at the frontend.
      */
-    protected function configureUrls(): void
+    private function configureUrls(): void
     {
-        ResetPassword::createUrlUsing(function (User $user, string $token) {
-            return config('app.frontend_url').'/reset-password?'.http_build_query([
+        ResetPassword::createUrlUsing(function (mixed $user, string $token): string {
+            if (! $user instanceof User) {
+                throw new LogicException('Only users can reset their password.');
+            }
+
+            return config()->string('app.frontend_url').'/reset-password?'.http_build_query([
                 'token' => $token,
                 'email' => $user->getEmailForPasswordReset(),
             ]);
         });
 
         // The frontend calls the signed API path it receives as "url" to verify the email...
-        VerifyEmail::createUrlUsing(function (User $user) {
-            $path = URL::temporarySignedRoute('verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
+        VerifyEmail::createUrlUsing(function (User $user): string {
+            $path = URL::temporarySignedRoute('verification.verify', now()->addMinutes(config()->integer('auth.verification.expire', 60)), [
                 'id' => $user->getKey(),
                 'hash' => sha1($user->getEmailForVerification()),
             ], absolute: false);
 
-            return config('app.frontend_url').'/verify-email?'.http_build_query(['url' => $path]);
+            return config()->string('app.frontend_url').'/verify-email?'.http_build_query(['url' => $path]);
         });
     }
 }

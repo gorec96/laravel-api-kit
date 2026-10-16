@@ -30,7 +30,10 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^5.3",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-type-coverage": "^5.0",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "rector/rector": "^2.7"
     },
     "autoload": {
         "psr-4": {
@@ -56,19 +59,24 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "refactor": "rector",
         "lint": [
             "pint --parallel"
         ],
-        "lint:check": [
+        "test:lint": [
             "pint --parallel --test"
         ],
-        "types:check": [
+        "test:refactor": "rector --dry-run",
+        "test:types": [
             "phpstan analyse"
         ],
+        "test:type-coverage": "pest --type-coverage --min=100",
         "test": [
             "@php artisan config:clear --ansi",
-            "@lint:check",
-            "@types:check",
+            "@test:refactor",
+            "@test:lint",
+            "@test:types",
+            "@test:type-coverage",
             "@php artisan test"
         ],
         "post-autoload-dump": [

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mcp\Tools;
 
 use App\Models\User;
@@ -14,7 +16,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description('Get the profile of the user the agent is acting for: name, email and whether the email is verified.')]
 #[IsReadOnly]
 #[IsIdempotent]
-class CurrentUserTool extends Tool
+final class CurrentUserTool extends Tool
 {
     /**
      * Handle the tool request.

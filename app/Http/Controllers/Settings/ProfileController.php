@@ -1,26 +1,29 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Http\Resources\UserResource;
+use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
-use Illuminate\Http\Request;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Response;
 
 #[Group('Account', weight: 4)]
-class ProfileController extends Controller
+final class ProfileController extends Controller
 {
     /**
      * Get the current user.
      *
      * Show the authenticated user.
      */
-    public function show(Request $request): UserResource
+    public function show(#[CurrentUser] User $user): UserResource
     {
-        return new UserResource($request->user());
+        return new UserResource($user);
     }
 
     /**
@@ -28,9 +31,9 @@ class ProfileController extends Controller
      *
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): UserResource
+    public function update(ProfileUpdateRequest $request, #[CurrentUser] User $user): UserResource
     {
-        $user = $request->user()->fill($request->validated());
+        $user->fill($request->validated());
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -50,10 +53,8 @@ class ProfileController extends Controller
      *
      * Delete the user's account and revoke all of their tokens.
      */
-    public function destroy(ProfileDeleteRequest $request): Response
+    public function destroy(ProfileDeleteRequest $request, #[CurrentUser] User $user): Response
     {
-        $user = $request->user();
-
         $user->tokens()->delete();
         $user->delete();
 
