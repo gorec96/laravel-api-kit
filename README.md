@@ -145,7 +145,7 @@ The [Laravel AI SDK](https://laravel.com/docs/ai-sdk) is installed and configure
 
 [Scramble](https://scramble.dedoc.co) generates an OpenAPI 3.1 document straight from your routes, Form Requests and resources, with no annotations to keep in sync. Bearer authentication is documented on every `auth:sanctum` route.
 
-- `http://localhost:8000/docs/api` is the interactive reference, with "try it" support.
+- `http://localhost:8000/docs/api` is the interactive reference, built with Scalar: Laravel theme, light/dark toggle and "try it" requests sent straight to your API, never through a third-party proxy.
 - `http://localhost:8000/docs/api.json` is the raw document, ready for client generators and Postman.
 - `php artisan scramble:export` writes it to `api.json`.
 
