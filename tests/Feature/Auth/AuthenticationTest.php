@@ -1,0 +1,63 @@
+<?php
+
+use App\Models\User;
+
+test('users can exchange their credentials for a token', function () {
+    $user = User::factory()->create();
+
+    $this->postJson('/api/v1/login', [
+        'email' => $user->email,
+        'password' => 'password',
+        'device_name' => 'CLI',
+    ])->assertOk()->assertJsonStructure(['token']);
+
+    expect($user->tokens()->sole()->name)->toBe('CLI');
+});
+
+test('users can not authenticate with an invalid password', function () {
+    $user = User::factory()->create();
+
+    $this->postJson('/api/v1/login', [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+        'device_name' => 'CLI',
+    ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+    expect($user->tokens()->count())->toBe(0);
+});
+
+test('login attempts are rate limited', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 5) as $attempt) {
+        $this->postJson('/api/v1/login', [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+            'device_name' => 'CLI',
+        ])->assertUnprocessable();
+    }
+
+    $this->postJson('/api/v1/login', [
+        'email' => $user->email,
+        'password' => 'password',
+        'device_name' => 'CLI',
+    ])->assertTooManyRequests();
+});
+
+test('users can logout, which revokes the current token only', function () {
+    $user = User::factory()->create();
+    $current = $user->createToken('current');
+    $other = $user->createToken('other');
+
+    $this->withToken($current->plainTextToken)
+        ->deleteJson('/api/v1/logout')
+        ->assertNoContent();
+
+    expect($user->tokens()->pluck('id')->all())->toBe([$other->accessToken->id]);
+});
+
+test('guests receive a json 401', function () {
+    $this->get('/api/v1/user')
+        ->assertUnauthorized()
+        ->assertExactJson(['message' => 'Unauthenticated.']);
+});

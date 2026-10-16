@@ -1,0 +1,40 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
+
+test('new users can register and receive a token', function () {
+    Notification::fake();
+
+    $response = $this->postJson('/api/v1/register', [
+        'name' => 'Taylor Otwell',
+        'email' => 'taylor@laravel.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'device_name' => 'iPhone',
+    ]);
+
+    $response->assertCreated()->assertJsonStructure(['token']);
+
+    $user = User::firstWhere('email', 'taylor@laravel.com');
+
+    expect($user->tokens()->sole()->name)->toBe('iPhone');
+
+    Notification::assertSentTo($user, VerifyEmail::class);
+
+    $this->withToken($response->json('token'))
+        ->getJson('/api/v1/user')
+        ->assertOk()
+        ->assertJsonPath('data.attributes.email', 'taylor@laravel.com');
+});
+
+test('registration requires valid data', function () {
+    User::factory()->create(['email' => 'taken@example.com']);
+
+    $this->postJson('/api/v1/register', [
+        'email' => 'taken@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'different',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['name', 'email', 'password', 'device_name']);
+});
