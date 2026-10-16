@@ -73,7 +73,7 @@ Every client gets its own named token (`device_name`), so a user can see where t
 
 ### Responses
 
-Models are returned as [JSON:API](https://jsonapi.org) documents with the `application/vnd.api+json` content type, using the JSON:API resources that ship with Laravel 13. Sparse fieldsets and includes work out of the box:
+Models are returned as [JSON:API](https://jsonapi.org) documents with the `application/vnd.api+json` content type, using the JSON:API resources that ship with Laravel 13. Sparse fieldsets work out of the box, and `?include=` works as soon as a resource declares its `$relationships`:
 
 ```bash
 curl "http://localhost:8000/api/v1/user?fields[users]=name,email" -H "Authorization: Bearer ..."
