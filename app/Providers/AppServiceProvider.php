@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -87,6 +89,16 @@ class AppServiceProvider extends ServiceProvider
                 'token' => $token,
                 'email' => $user->getEmailForPasswordReset(),
             ]);
+        });
+
+        // The frontend calls the signed API path it receives as "url" to verify the email...
+        VerifyEmail::createUrlUsing(function (User $user) {
+            $path = URL::temporarySignedRoute('verification.verify', now()->addMinutes(config('auth.verification.expire', 60)), [
+                'id' => $user->getKey(),
+                'hash' => sha1($user->getEmailForVerification()),
+            ], absolute: false);
+
+            return config('app.frontend_url').'/verify-email?'.http_build_query(['url' => $path]);
         });
     }
 }

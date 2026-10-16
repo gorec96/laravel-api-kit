@@ -71,6 +71,13 @@ curl http://localhost:8000/api/v1/user -H "Authorization: Bearer 1|aY7HZqcozhn1v
 
 Every client gets its own named token (`device_name`), so a user can see where they are signed in and revoke a single device. Tokens expire after 30 days by default (`SANCTUM_EXPIRATION`, in minutes) and expired tokens are pruned daily by the scheduler.
 
+### Emailed links
+
+Links in emails point at your frontend, which completes the flow by calling the API:
+
+- **Password reset**: `{FRONTEND_URL}/reset-password?token=...&email=...`. Post `token`, `email`, `password` and `password_confirmation` to `/api/v1/reset-password`.
+- **Email verification**: `{FRONTEND_URL}/verify-email?url=/api/v1/email/verify/...`. Send a `GET` to your API base URL followed by `url`. The path carries its own signature and expiry, so no token is needed and it only ever targets your API.
+
 ### Responses
 
 Models are returned as [JSON:API](https://jsonapi.org) documents with the `application/vnd.api+json` content type, using the JSON:API resources that ship with Laravel 13. Sparse fieldsets work out of the box, and `?include=` works as soon as a resource declares its `$relationships`:
@@ -134,7 +141,7 @@ composer types:check # Static analysis
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `FRONTEND_URL` | `http://localhost:3000` | Where password reset links point |
+| `FRONTEND_URL` | `http://localhost:3000` | Where password reset and email verification links point |
 | `SANCTUM_EXPIRATION` | `43200` | Token lifetime in minutes |
 
 Rate limits are defined in `App\Providers\AppServiceProvider`: 60 requests per minute for the API, 5 login attempts per minute per email and IP, 6 per minute for the other sensitive endpoints. In production, passwords must be at least 12 characters, mixed case, with numbers and symbols, and not found in known data breaches.
@@ -151,7 +158,7 @@ These are the features that showed up as essential across the official Laravel s
 | Registration and login | `RegisteredUserController`, `AccessTokenController` |
 | Logout and token revocation | Current token, any single token, all tokens on password reset |
 | Password reset | Framework password broker, links point at your frontend |
-| Email verification | Signed links that work without a token, resend endpoint |
+| Email verification | Signed links handled by your frontend, no token needed, resend endpoint |
 | Profile management | Show, update (re-verifies a changed email), delete |
 | Consistent JSON errors | `PrefersJsonResponses` plus JSON exception rendering |
 | Rate limiting | Global API limiter plus stricter limits on auth endpoints |

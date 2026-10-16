@@ -12,8 +12,8 @@ class VerifyEmailController extends Controller
     /**
      * Mark the user's email address as verified.
      *
-     * The link arrives by email, so it is opened without an API token. The
-     * signed URL is what proves the request is genuine and hasn't expired.
+     * The frontend calls this signed path from the link in the email, without
+     * an API token. The signature proves it is genuine and hasn't expired.
      */
     public function __invoke(string $id, string $hash): JsonResponse
     {

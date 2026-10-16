@@ -8,17 +8,26 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\Sanctum;
 
-test('the email can be verified from the signed link, without a token', function () {
+/**
+ * Get the signed API path the frontend receives in the verification link.
+ */
+function verificationPath(User $user): string
+{
+    $link = (new VerifyEmail)->toMail($user)->actionUrl;
+
+    expect($link)->toStartWith(config('app.frontend_url').'/verify-email?url=');
+
+    parse_str(parse_url($link, PHP_URL_QUERY), $query);
+
+    return $query['url'];
+}
+
+test('the email can be verified from the link, without a token', function () {
     Event::fake();
 
     $user = User::factory()->unverified()->create();
 
-    $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
-        'id' => $user->id,
-        'hash' => sha1($user->email),
-    ]);
-
-    $this->getJson($url)->assertOk();
+    $this->getJson(verificationPath($user))->assertOk();
 
     Event::assertDispatched(Verified::class);
 
@@ -28,20 +37,35 @@ test('the email can be verified from the signed link, without a token', function
 test('the email is not verified with an invalid hash', function () {
     $user = User::factory()->unverified()->create();
 
-    $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+    $path = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
         'id' => $user->id,
         'hash' => sha1('wrong-email'),
-    ]);
+    ], absolute: false);
 
-    $this->getJson($url)->assertForbidden();
+    $this->getJson($path)->assertForbidden();
 
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
 });
 
-test('the email is not verified with an unsigned link', function () {
+test('the email is not verified with a tampered link', function () {
+    $user = User::factory()->unverified()->create();
+    $other = User::factory()->unverified()->create();
+
+    $path = str_replace("/verify/{$user->id}/", "/verify/{$other->id}/", verificationPath($user));
+
+    $this->getJson($path)->assertForbidden();
+
+    expect($other->fresh()->hasVerifiedEmail())->toBeFalse();
+});
+
+test('the email is not verified with an expired link', function () {
     $user = User::factory()->unverified()->create();
 
-    $this->getJson("/api/v1/email/verify/{$user->id}/".sha1($user->email))->assertForbidden();
+    $path = verificationPath($user);
+
+    $this->travel(61)->minutes();
+
+    $this->getJson($path)->assertForbidden();
 });
 
 test('a new verification link can be requested', function () {
