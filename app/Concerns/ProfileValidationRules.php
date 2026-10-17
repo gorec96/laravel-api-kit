@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Concerns;
 
+use App\Enums\Language;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\Rules\Unique;
 
 trait ProfileValidationRules
@@ -14,14 +16,25 @@ trait ProfileValidationRules
     /**
      * Get the validation rules used to validate user profiles.
      *
-     * @return array<string, array<int, ValidationRule|Unique|array<mixed>|string>>
+     * @return array<string, array<int, ValidationRule|Unique|Enum|array<mixed>|string>>
      */
     protected function profileRules(?int $userId = null): array
     {
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'locale' => $this->localeRules(),
         ];
+    }
+
+    /**
+     * Get the validation rules used to validate the language of the user's emails.
+     *
+     * @return array<int, ValidationRule|Enum|array<mixed>|string>
+     */
+    protected function localeRules(): array
+    {
+        return ['sometimes', 'string', Rule::enum(Language::class)];
     }
 
     /**

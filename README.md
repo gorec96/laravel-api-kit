@@ -94,6 +94,8 @@ Links in emails point at your frontend, which completes the flow by calling the 
 - **Password reset**: `{FRONTEND_URL}/reset-password?token=...&email=...`. Post `token`, `email`, `password` and `password_confirmation` to `/api/v1/reset-password`.
 - **Email verification**: `{FRONTEND_URL}/verify-email?url=/api/v1/email/verify/...`. Send a `GET` to your API base URL followed by `url`. The path carries its own signature and expiry, so no token is needed and it only ever targets your API.
 
+Emails are sent in the user's language: pass `locale` (`en` or `it`) to `/register` or `PATCH /user`. Without it they use `APP_LOCALE`. The `User` implements Laravel's `HasLocalePreference`, so queued emails keep the language too. Supported languages are the cases of `App\Enums\Language`, with their translations in `lang/{locale}.json`. API errors and messages stay in English.
+
 Unverified users can use every endpoint. Add the `verified` middleware to the routes that need a verified email: unverified users get a JSON `403`.
 
 ### Responses
@@ -225,6 +227,7 @@ These are the features that showed up as essential across the official Laravel s
 | Background emails | Verification and reset emails through the queue, any driver |
 | Versioning | `/api/v1` through `apiPrefix` |
 | Secure defaults | Strict models, automatic eager loading, immutable dates, no destructive commands in production, strong passwords, no stray HTTP calls in tests |
+| Email languages | English and Italian, chosen per user through `HasLocalePreference` |
 | Request tracing | `Request-Id` header, the same ID in logs and queued jobs |
 | Health check | `/up` |
 | Tests | Pest feature tests for every endpoint |

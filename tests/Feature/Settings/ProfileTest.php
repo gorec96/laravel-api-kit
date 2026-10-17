@@ -38,6 +38,18 @@ test('the profile can be updated', function (): void {
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 });
 
+test('the language of the emails can be changed', function (): void {
+    Sanctum::actingAs($user = User::factory()->create(), ['*']);
+
+    $this->patchJson('/api/v1/user', [
+        'name' => $user->name,
+        'email' => $user->email,
+        'locale' => 'it',
+    ])->assertOk()->assertJsonPath('data.attributes.locale', 'it');
+
+    expect($user->fresh()->preferredLocale())->toBe('it');
+});
+
 test('changing the email requires verifying it again', function (): void {
     Notification::fake();
 

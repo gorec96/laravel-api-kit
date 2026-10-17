@@ -17,6 +17,7 @@ final class UserResource extends JsonApiResource
         'name',
         'email',
         'email_verified_at',
+        'locale',
         'created_at',
         'updated_at',
     ];

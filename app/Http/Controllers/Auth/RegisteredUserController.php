@@ -25,6 +25,7 @@ final class RegisteredUserController extends Controller
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
             'password' => $request->string('password')->toString(),
+            'locale' => $request->validated('locale'),
         ]);
 
         event(new Registered($user));
