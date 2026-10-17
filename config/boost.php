@@ -125,4 +125,17 @@ return [
 
     'browser_log_levels' => explode(',', (string) env('BOOST_BROWSER_LOG_LEVELS', 'error,warning,info,debug')),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Test Enforcement
+    |--------------------------------------------------------------------------
+    |
+    | Boost otherwise counts the tests by parsing "artisan test" output, which
+    | changes format when an agent runs it, and silently drops the testing
+    | guidelines from AGENTS.md. Pinning it keeps the guidelines stable.
+    |
+    */
+
+    'enforce_tests' => true,
+
 ];

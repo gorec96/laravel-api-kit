@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/api-starter-kit",
+    "name": "gorec96/laravel-api-kit",
     "type": "project",
     "description": "A modern, AI-first, API-only starter kit for Laravel.",
     "keywords": [
