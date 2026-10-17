@@ -11,7 +11,6 @@ use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 #[Group('Password Reset', weight: 2)]
@@ -25,12 +24,9 @@ final class NewPasswordController extends Controller
     public function store(NewPasswordRequest $request): JsonResponse
     {
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            [...$request->only('password', 'password_confirmation', 'token'), 'email' => $request->string('email')->lower()->toString()],
             function (User $user, string $password): void {
-                $user->forceFill([
-                    'password' => $password,
-                    'remember_token' => Str::random(60),
-                ])->save();
+                $user->forceFill(['password' => $password])->save();
 
                 // Whoever knew the old password may still hold a token...
                 $user->tokens()->delete();

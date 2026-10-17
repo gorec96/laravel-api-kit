@@ -95,7 +95,7 @@ return [
          */
         'scalar' => [
             'view' => 'scramble::scalar',
-            'cdn' => 'https://cdn.jsdelivr.net/npm/@scalar/api-reference',
+            'cdn' => 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.72.4',
             'theme' => 'laravel',
             'darkMode' => false,
             'showDeveloperTools' => 'never',

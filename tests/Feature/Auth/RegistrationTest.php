@@ -41,6 +41,16 @@ test('registration requires valid data', function (): void {
     ])->assertUnprocessable()->assertJsonValidationErrors(['name', 'email', 'password', 'device_name']);
 });
 
+test('emails must be lowercase, so one mailbox can not hold two accounts', function (): void {
+    $this->postJson('/api/v1/register', [
+        'name' => 'Taylor Otwell',
+        'email' => 'Taylor@laravel.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'device_name' => 'iPhone',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['email']);
+});
+
 test('registration rejects fields it does not know', function (): void {
     $this->postJson('/api/v1/register', [
         'name' => 'Taylor Otwell',

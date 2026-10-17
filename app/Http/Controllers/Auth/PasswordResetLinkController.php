@@ -20,7 +20,7 @@ final class PasswordResetLinkController extends Controller
      */
     public function store(PasswordResetLinkRequest $request): JsonResponse
     {
-        Password::sendResetLink($request->only('email'));
+        Password::sendResetLink(['email' => $request->string('email')->lower()->toString()]);
 
         // Always the same answer, so the endpoint can't be used to discover accounts...
         return response()->json([

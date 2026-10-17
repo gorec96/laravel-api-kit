@@ -21,6 +21,16 @@ test('a reset link pointing at the frontend can be requested', function (): void
     });
 });
 
+test('a reset link can be requested regardless of the email case', function (): void {
+    Notification::fake();
+
+    $user = User::factory()->create(['email' => 'taylor@laravel.com']);
+
+    $this->postJson('/api/v1/forgot-password', ['email' => 'Taylor@Laravel.com'])->assertOk();
+
+    Notification::assertSentTo($user, ResetPassword::class);
+});
+
 test('unknown emails get the same answer', function (): void {
     Notification::fake();
 

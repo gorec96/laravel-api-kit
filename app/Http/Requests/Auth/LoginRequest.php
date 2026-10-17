@@ -35,12 +35,17 @@ final class LoginRequest extends FormRequest
      */
     public function authenticate(): User
     {
-        $user = User::where('email', $this->string('email')->toString())->first();
+        $user = User::where('email', $this->string('email')->lower()->toString())->first();
+        $password = $this->string('password')->toString();
 
-        if ($user === null || ! Hash::check($this->string('password')->toString(), $user->password)) {
+        if ($user === null || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
+        }
+
+        if (Hash::needsRehash($user->password)) {
+            $user->update(['password' => $password]);
         }
 
         return $user;

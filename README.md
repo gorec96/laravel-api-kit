@@ -81,6 +81,8 @@ Links in emails point at your frontend, which completes the flow by calling the 
 - **Password reset**: `{FRONTEND_URL}/reset-password?token=...&email=...`. Post `token`, `email`, `password` and `password_confirmation` to `/api/v1/reset-password`.
 - **Email verification**: `{FRONTEND_URL}/verify-email?url=/api/v1/email/verify/...`. Send a `GET` to your API base URL followed by `url`. The path carries its own signature and expiry, so no token is needed and it only ever targets your API.
 
+Unverified users can use every endpoint. Add the `verified` middleware to the routes that need a verified email: unverified users get a JSON `403`.
+
 ### Responses
 
 Models are returned as [JSON:API](https://jsonapi.org) documents with the `application/vnd.api+json` content type, using the JSON:API resources that ship with Laravel 13. Sparse fieldsets work out of the box, and `?include=` works as soon as a resource declares its `$relationships`:
