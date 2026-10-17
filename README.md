@@ -172,6 +172,16 @@ composer test:types  # Static analysis
 | --- | --- | --- |
 | `FRONTEND_URL` | `http://localhost:3000` | Where password reset and email verification links point |
 | `SANCTUM_EXPIRATION` | `43200` | Token lifetime in minutes |
+| `QUEUE_CONNECTION` | `database` | Where queued jobs and emails run |
+
+Verification and password reset emails go through the queue, so a slow or failing mail server never holds up a request. Pick the driver with `QUEUE_CONNECTION`, the code stays the same:
+
+| Driver | Worker | Use it when |
+| --- | --- | --- |
+| `database` | `php artisan queue:work` | Default, nothing else to run |
+| `redis`, `sqs`, `beanstalkd` | `php artisan queue:work` | You already run that service (`sqs` needs `aws/aws-sdk-php`) |
+| `deferred` | None | No worker: jobs run in the same process after the response is sent, and are lost if it dies |
+| `sync` | None | Tests only: jobs run inside the request again |
 
 Rate limits are defined in `App\Providers\AppServiceProvider`: 60 requests per minute for the API, 5 login attempts per minute per email and IP, 6 per minute for the other sensitive endpoints. In production, passwords must be at least 12 characters, mixed case, with numbers and symbols, and not found in known data breaches.
 

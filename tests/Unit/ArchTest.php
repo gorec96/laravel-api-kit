@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Providers\AppServiceProvider;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Http\Attributes\FailOnUnknownFields;
 
 arch()->preset()->php();
@@ -17,3 +18,7 @@ arch()->preset()->security()->ignoring([
 arch('form requests reject unknown fields')
     ->expect('App\Http\Requests')
     ->toHaveAttribute(FailOnUnknownFields::class);
+
+arch('notifications are sent through the queue')
+    ->expect('App\Notifications')
+    ->toImplement(ShouldQueue::class);
