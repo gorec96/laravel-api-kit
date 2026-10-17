@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Enums\TokenAbility;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Laravel\Mcp\Response;
@@ -18,6 +19,14 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsIdempotent]
 final class CurrentUserTool extends Tool
 {
+    /**
+     * Only offer the tool to agents whose token may read the profile.
+     */
+    public function shouldRegister(#[CurrentUser] User $user): bool
+    {
+        return $user->tokenCan(TokenAbility::ReadProfile->value);
+    }
+
     /**
      * Handle the tool request.
      */

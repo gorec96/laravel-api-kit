@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\TokenAbility;
 use App\Http\Controllers\Auth\AccessTokenController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -40,12 +41,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->middleware('throttle:6,1')
         ->name('verification.send');
 
-    Route::get('/user', [ProfileController::class, 'show'])->name('profile.show');
-    Route::patch('/user', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/user', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/user', [ProfileController::class, 'show'])
+        ->middleware('abilities:'.TokenAbility::ReadProfile->value)
+        ->name('profile.show');
 
-    Route::put('/user/password', [PasswordController::class, 'update'])->name('password.update');
+    // Changing the account or its credentials needs a full access token, never a limited one...
+    Route::middleware('abilities:*')->group(function (): void {
+        Route::patch('/user', [ProfileController::class, 'update'])->name('profile.update');
+        Route::delete('/user', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('/user/tokens', [TokenController::class, 'index'])->name('tokens.index');
-    Route::delete('/user/tokens/{token}', [TokenController::class, 'destroy'])->name('tokens.destroy');
+        Route::put('/user/password', [PasswordController::class, 'update'])->name('password.update');
+
+        Route::get('/user/tokens', [TokenController::class, 'index'])->name('tokens.index');
+        Route::post('/user/tokens', [TokenController::class, 'store'])
+            ->middleware('throttle:6,1')
+            ->name('tokens.store');
+        Route::delete('/user/tokens/{token}', [TokenController::class, 'destroy'])->name('tokens.destroy');
+    });
 });

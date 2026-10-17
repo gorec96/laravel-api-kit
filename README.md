@@ -51,12 +51,13 @@ All endpoints are prefixed with `/api/v1`.
 | `GET` | `/email/verify/{id}/{hash}` | Signed URL | Verify the email address |
 | `POST` | `/email/verification-notification` | Token | Resend the verification email |
 | `DELETE` | `/logout` | Token | Revoke the current token |
-| `GET` | `/user` | Token | Show the authenticated user |
-| `PATCH` | `/user` | Token | Update name and email |
-| `DELETE` | `/user` | Token | Delete the account (requires `password`) |
-| `PUT` | `/user/password` | Token | Change the password, signing out other devices |
-| `GET` | `/user/tokens` | Token | List the user's tokens |
-| `DELETE` | `/user/tokens/{token}` | Token | Revoke one token |
+| `GET` | `/user` | `profile:read` | Show the authenticated user |
+| `PATCH` | `/user` | Full token | Update name and email |
+| `DELETE` | `/user` | Full token | Delete the account (requires `password`) |
+| `PUT` | `/user/password` | Full token | Change the password, signing out other devices |
+| `GET` | `/user/tokens` | Full token | List the user's tokens, paginated |
+| `POST` | `/user/tokens` | Full token | Create a token limited to some abilities |
+| `DELETE` | `/user/tokens/{token}` | Full token | Revoke one token |
 
 Plus `GET /up` for health checks and `/mcp` for AI agents.
 
@@ -73,6 +74,18 @@ curl http://localhost:8000/api/v1/user -H "Authorization: Bearer 1|aY7HZqcozhn1v
 ```
 
 Every client gets its own named token (`device_name`), so a user can see where they are signed in and revoke a single device. Tokens expire after 30 days by default (`SANCTUM_EXPIRATION`, in minutes) and expired tokens are pruned daily by the scheduler.
+
+### Token abilities
+
+Tokens from `/register` and `/login` are full tokens: they carry every [ability](https://laravel.com/docs/sanctum#token-abilities). For an agent or an integration, create a token limited to what it needs:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/user/tokens \
+  -H "Authorization: Bearer <full token>" -H "Content-Type: application/json" \
+  -d '{"name": "Claude", "abilities": ["profile:read"]}'
+```
+
+The abilities a token may be granted are the cases of `App\Enums\TokenAbility`. Add yours there and protect the routes with Sanctum's `abilities` and `ability` middleware, or check `$user->tokenCan()` in your policies. Managing the account and its tokens always needs a full token, so a limited token can never grant itself more. MCP tools follow the same rule through `shouldRegister`: an agent only sees the tools its token allows.
 
 ### Emailed links
 
@@ -104,7 +117,9 @@ curl "http://localhost:8000/api/v1/user?fields[users]=name,email" -H "Authorizat
 }
 ```
 
-Errors are always JSON, even when the client doesn't send an `Accept` header: `401` for guests, `422` with an `errors` bag for validation, `429` when rate limited.
+Lists are paginated with Laravel's paginator (`?page=2`), which adds `links` (`first`, `last`, `prev`, `next`) and `meta` (`current_page`, `per_page`, `total`, ...) next to `data`.
+
+Errors use Laravel's JSON format and are always JSON, even when the client doesn't send an `Accept` header: a `message`, plus an `errors` bag keyed by field for `422` validation errors. Guests get `401`, tokens without the needed ability `403`, rate limited clients `429`.
 
 ## AI First
 
@@ -196,6 +211,7 @@ These are the features that showed up as essential across the official Laravel s
 | Token authentication | Sanctum personal access tokens, one per device |
 | Registration and login | `RegisteredUserController`, `AccessTokenController` |
 | Logout and token revocation | Current token, any single token, all tokens on password reset |
+| Scoped tokens | Sanctum abilities from `App\Enums\TokenAbility`, account management only with a full token |
 | Password reset | Framework password broker, links point at your frontend |
 | Email verification | Signed links handled by your frontend, no token needed, resend endpoint |
 | Profile management | Show, update (re-verifies a changed email), delete |
@@ -203,6 +219,8 @@ These are the features that showed up as essential across the official Laravel s
 | Rate limiting | Global API limiter plus stricter limits on auth endpoints |
 | Validation | Form Requests and shared rule traits in `app/Concerns` |
 | Resource transformation | JSON:API resources, sparse fieldsets, includes |
+| Pagination | Laravel's paginator with `links` and `meta` |
+| Background emails | Verification and reset emails through the queue, any driver |
 | Versioning | `/api/v1` through `apiPrefix` |
 | Secure defaults | Strict models, automatic eager loading, immutable dates, no destructive commands in production, strong passwords, no stray HTTP calls in tests |
 | Health check | `/up` |

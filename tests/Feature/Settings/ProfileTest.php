@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 
 test('the user is returned as a json:api resource', function (): void {
-    Sanctum::actingAs($user = User::factory()->create());
+    Sanctum::actingAs($user = User::factory()->create(), ['*']);
 
     $this->getJson('/api/v1/user')
         ->assertOk()
@@ -20,7 +20,7 @@ test('the user is returned as a json:api resource', function (): void {
 });
 
 test('sparse fieldsets are supported', function (): void {
-    Sanctum::actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->create(), ['*']);
 
     $response = $this->getJson('/api/v1/user?fields[users]=name')->assertOk();
 
@@ -28,7 +28,7 @@ test('sparse fieldsets are supported', function (): void {
 });
 
 test('the profile can be updated', function (): void {
-    Sanctum::actingAs($user = User::factory()->create());
+    Sanctum::actingAs($user = User::factory()->create(), ['*']);
 
     $this->patchJson('/api/v1/user', [
         'name' => 'Test User',
@@ -41,7 +41,7 @@ test('the profile can be updated', function (): void {
 test('changing the email requires verifying it again', function (): void {
     Notification::fake();
 
-    Sanctum::actingAs($user = User::factory()->create());
+    Sanctum::actingAs($user = User::factory()->create(), ['*']);
 
     $this->patchJson('/api/v1/user', [
         'name' => $user->name,
@@ -57,7 +57,7 @@ test('the account can be deleted with the correct password', function (): void {
     $user = User::factory()->create();
     $user->createToken('phone');
 
-    Sanctum::actingAs($user);
+    Sanctum::actingAs($user, ['*']);
 
     $this->deleteJson('/api/v1/user', ['password' => 'password'])->assertNoContent();
 
@@ -66,7 +66,7 @@ test('the account can be deleted with the correct password', function (): void {
 });
 
 test('the account is not deleted with the wrong password', function (): void {
-    Sanctum::actingAs($user = User::factory()->create());
+    Sanctum::actingAs($user = User::factory()->create(), ['*']);
 
     $this->deleteJson('/api/v1/user', ['password' => 'wrong-password'])
         ->assertUnprocessable()
