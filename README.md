@@ -121,6 +121,8 @@ Lists are paginated with Laravel's paginator (`?page=2`), which adds `links` (`f
 
 Errors use Laravel's JSON format and are always JSON, even when the client doesn't send an `Accept` header: a `message`, plus an `errors` bag keyed by field for `422` validation errors. Guests get `401`, tokens without the needed ability `403`, rate limited clients `429`.
 
+Every response carries a `Request-Id` header (exposed to browsers through CORS). The same ID is attached to every log entry written during the request and to the jobs it queues, through Laravel's [Context](https://laravel.com/docs/context), so an error a client reports can be found in the logs.
+
 ## AI First
 
 ### Laravel Boost
@@ -223,6 +225,7 @@ These are the features that showed up as essential across the official Laravel s
 | Background emails | Verification and reset emails through the queue, any driver |
 | Versioning | `/api/v1` through `apiPrefix` |
 | Secure defaults | Strict models, automatic eager loading, immutable dates, no destructive commands in production, strong passwords, no stray HTTP calls in tests |
+| Request tracing | `Request-Id` header, the same ID in logs and queued jobs |
 | Health check | `/up` |
 | Tests | Pest feature tests for every endpoint |
 | Code quality | Rector, Pint, Larastan and CI |
