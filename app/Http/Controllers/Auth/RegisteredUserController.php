@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\CreateToken;
+use App\Actions\CreateUser;
+use App\Enums\Language;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\User;
+use App\Http\Requests\Auth\CreateRegisteredUserRequest;
 use Dedoc\Scramble\Attributes\Group;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 
 #[Group('Authentication', weight: 1)]
@@ -19,19 +20,17 @@ final class RegisteredUserController extends Controller
      *
      * Register a new user and issue them an API token.
      */
-    public function store(RegisterRequest $request): JsonResponse
+    public function store(CreateRegisteredUserRequest $request, CreateUser $createUser, CreateToken $createToken): JsonResponse
     {
-        $user = User::create([
-            'name' => $request->string('name')->toString(),
-            'email' => $request->string('email')->toString(),
-            'password' => $request->string('password')->toString(),
-            'locale' => $request->validated('locale'),
-        ]);
-
-        event(new Registered($user));
+        $user = $createUser->handle(
+            $request->string('name')->toString(),
+            $request->string('email')->toString(),
+            $request->string('password')->toString(),
+            $request->enum('locale', Language::class),
+        );
 
         return response()->json([
-            'token' => $user->createToken($request->string('device_name')->toString())->plainTextToken,
+            'token' => $createToken->handle($user, $request->string('device_name')->toString()),
         ], 201);
     }
 }

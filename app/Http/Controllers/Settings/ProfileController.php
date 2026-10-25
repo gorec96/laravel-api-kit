@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\DeleteUser;
+use App\Actions\UpdateUser;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Settings\ProfileDeleteRequest;
-use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Http\Requests\Settings\DeleteProfileRequest;
+use App\Http\Requests\Settings\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
@@ -31,19 +33,9 @@ final class ProfileController extends Controller
      *
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request, #[CurrentUser] User $user): UserResource
+    public function update(UpdateProfileRequest $request, #[CurrentUser] User $user, UpdateUser $action): UserResource
     {
-        $user->fill($request->validated());
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
-
-        if ($user->wasChanged('email')) {
-            $user->sendEmailVerificationNotification();
-        }
+        $action->handle($user, $request->validated());
 
         return new UserResource($user);
     }
@@ -53,10 +45,9 @@ final class ProfileController extends Controller
      *
      * Delete the user's account and revoke all of their tokens.
      */
-    public function destroy(ProfileDeleteRequest $request, #[CurrentUser] User $user): Response
+    public function destroy(DeleteProfileRequest $request, #[CurrentUser] User $user, DeleteUser $action): Response
     {
-        $user->tokens()->delete();
-        $user->delete();
+        $action->handle($user);
 
         return response()->noContent();
     }

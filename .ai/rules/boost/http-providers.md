@@ -12,5 +12,5 @@ paths:
 ### Responses
 
 - Return Eloquent models through JSON:API resources (`php artisan make:resource PostResource --json-api`), which extend `Illuminate\Http\Resources\JsonApi\JsonApiResource` and declare `$attributes` and `$relationships`.
-- Actions that don't return a resource answer with `response()->noContent()` or a small `['message' => ...]` JSON body.
+- Endpoints that don't return a resource answer with `response()->noContent()` or a small `['message' => ...]` JSON body.
 - Validation lives in Form Requests. Shared rules live in the traits in `app/Concerns`.

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\CreateToken;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Settings\TokenStoreRequest;
+use App\Http\Requests\Settings\CreateTokenRequest;
 use App\Http\Resources\TokenResource;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
@@ -32,10 +33,10 @@ final class TokenController extends Controller
      *
      * Issue a token limited to the given abilities, for an agent or an integration.
      */
-    public function store(TokenStoreRequest $request, #[CurrentUser] User $user): JsonResponse
+    public function store(CreateTokenRequest $request, #[CurrentUser] User $user, CreateToken $action): JsonResponse
     {
         return response()->json([
-            'token' => $user->createToken($request->string('name')->toString(), $request->array('abilities'))->plainTextToken,
+            'token' => $action->handle($user, $request->string('name')->toString(), $request->array('abilities')),
         ], 201);
     }
 

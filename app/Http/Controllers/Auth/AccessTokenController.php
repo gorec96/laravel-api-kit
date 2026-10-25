@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\CreateToken;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\CreateAccessTokenRequest;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -20,12 +21,12 @@ final class AccessTokenController extends Controller
      *
      * Exchange the user's credentials for a new API token.
      */
-    public function store(LoginRequest $request): JsonResponse
+    public function store(CreateAccessTokenRequest $request, CreateToken $action): JsonResponse
     {
         $user = $request->authenticate();
 
         return response()->json([
-            'token' => $user->createToken($request->string('device_name')->toString())->plainTextToken,
+            'token' => $action->handle($user, $request->string('device_name')->toString()),
         ]);
     }
 

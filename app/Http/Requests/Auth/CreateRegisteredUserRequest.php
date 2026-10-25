@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Settings;
+namespace App\Http\Requests\Auth;
 
 use App\Concerns\PasswordValidationRules;
+use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\Attributes\FailOnUnknownFields;
 use Illuminate\Foundation\Http\FormRequest;
 
 #[FailOnUnknownFields]
-final class ProfileDeleteRequest extends FormRequest
+final class CreateRegisteredUserRequest extends FormRequest
 {
     use PasswordValidationRules;
+    use ProfileValidationRules;
 
     /**
      * Get the validation rules that apply to the request.
@@ -22,7 +24,9 @@ final class ProfileDeleteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => $this->currentPasswordRules(),
+            ...$this->profileRules(),
+            'password' => $this->passwordRules(),
+            'device_name' => ['required', 'string', 'max:255'],
         ];
     }
 }

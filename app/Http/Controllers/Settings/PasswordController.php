@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\UpdateUserPassword;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Settings\PasswordUpdateRequest;
+use App\Http\Requests\Settings\UpdatePasswordRequest;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -19,11 +20,9 @@ final class PasswordController extends Controller
      *
      * Update the user's password and sign out every other device.
      */
-    public function update(PasswordUpdateRequest $request, #[CurrentUser] User $user): Response
+    public function update(UpdatePasswordRequest $request, #[CurrentUser] User $user, UpdateUserPassword $action): Response
     {
-        $user->update(['password' => $request->validated('password')]);
-
-        $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+        $action->handle($user, $request->string('password')->toString(), $user->currentAccessToken());
 
         return response()->noContent();
     }

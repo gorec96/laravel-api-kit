@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Auth;
+namespace App\Http\Requests\Settings;
 
-use App\Concerns\PasswordValidationRules;
+use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\Attributes\FailOnUnknownFields;
 use Illuminate\Foundation\Http\FormRequest;
 
 #[FailOnUnknownFields]
-final class NewPasswordRequest extends FormRequest
+final class UpdateProfileRequest extends FormRequest
 {
-    use PasswordValidationRules;
+    use ProfileValidationRules;
 
     /**
      * Get the validation rules that apply to the request.
@@ -21,10 +21,6 @@ final class NewPasswordRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'token' => ['required', 'string'],
-            'email' => ['required', 'email'],
-            'password' => $this->passwordRules(),
-        ];
+        return $this->profileRules($this->user()?->id);
     }
 }

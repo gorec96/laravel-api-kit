@@ -4,13 +4,15 @@ Before planning or editing, find the row whose globs match the file's path and r
 
 | Applies to | Rule file |
 | --- | --- |
+| app/** | .ai/rules/boost/app.md |
 | bootstrap/app.php, routes/** | .ai/rules/boost/bootstrap-routes.md |
 | app/Http/**, app/Providers/** | .ai/rules/boost/http-providers.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
+| database/migrations/** | .ai/rules/boost/migrations.md |
 | app/Models/** | .ai/rules/boost/models.md |
+| .github/** | .ai/rules/boost/rules.md |
 | tests/** | .ai/rules/boost/tests.md |
 | config/** | .ai/rules/config.md |
-| app/Http/Controllers/** | .ai/rules/controllers.md |
 | app/Http/** | .ai/rules/http.md |
 | **/*.php | .ai/rules/php.md |
 | routes/api.php | .ai/rules/routes.md |

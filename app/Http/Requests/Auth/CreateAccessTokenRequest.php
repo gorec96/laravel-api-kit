@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 #[FailOnUnknownFields]
-final class LoginRequest extends FormRequest
+final class CreateAccessTokenRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.

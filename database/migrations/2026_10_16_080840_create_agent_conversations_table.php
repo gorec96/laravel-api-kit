@@ -45,13 +45,4 @@ return new class extends AiMigration
             $table->index(['participant_type', 'participant_id', 'agent'], 'participant_index');
         });
     }
-
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        Schema::dropIfExists(config()->string('ai.conversations.tables.messages', 'agent_conversation_messages'));
-        Schema::dropIfExists(config()->string('ai.conversations.tables.conversations', 'agent_conversations'));
-    }
 };
