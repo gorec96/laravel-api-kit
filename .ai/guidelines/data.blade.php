@@ -36,8 +36,8 @@ Assume the database has already been leaked. Every column, row, cache entry, log
 
 #### Delete everything with the account
 
-- `App\Actions\DeleteUser` erases everything stored about a person. Any new table, column, or stored file that relates to a user must cascade on delete or be removed explicitly in `DeleteUser`, and be covered by `tests/Feature/Settings/ProfileTest.php`.
-- Polymorphic tables have no foreign key to cascade: `DeleteUser` deletes the user's `personal_access_tokens` itself. When an agent starts remembering conversations, `DeleteUser` must delete the user's `agent_conversations` and `agent_conversation_messages` too.
+- `App\Actions\DeleteUser` erases everything stored about a person. Any new table, column, or stored file that relates to a user must cascade on delete or be removed explicitly in `DeleteUser`, and be covered by `tests/Feature/Settings/ProfileTest.php`, or by the feature's own tests when it belongs to a feature in `app/Features`.
+- Polymorphic tables have no foreign key to cascade: `DeleteUser` deletes the user's `personal_access_tokens` itself. What a feature in `app/Features` stores is erased by the feature itself, never by `DeleteUser`: when an agent starts remembering conversations, the `Ai` feature must delete the user's `agent_conversations` and `agent_conversation_messages` from a `deleting` model event.
 
 #### Third parties and uploads
 
@@ -45,7 +45,7 @@ Assume the database has already been leaked. Every column, row, cache entry, log
 - Before sending user content to a third party (an AI provider through `laravel/ai`, for example), send only the text the call needs: no emails, ids, IP addresses, or other users' data.
 - Uploaded files are re-encoded, stored under a random name on a private disk, and served through an authorizing endpoint. Never keep the original upload, its original filename, or its metadata (EXIF, location).
 
-@scoped(['database/migrations/**'])
+@scoped(['database/migrations/**', 'app/Features/*/migrations/**'])
 ### Migrations
 
 - Migrations only go up: never write a `down` method, and remove it from migrations published by packages. To undo a migration, write a new one.

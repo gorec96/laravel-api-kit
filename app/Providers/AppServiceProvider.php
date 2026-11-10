@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +37,7 @@ final class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureFeatures();
         $this->configureRateLimiting();
         $this->configureUrls();
     }
@@ -66,6 +68,18 @@ final class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Load the migrations and translations each feature in app/Features brings with it.
+     */
+    private function configureFeatures(): void
+    {
+        $this->loadMigrationsFrom(File::glob(app_path('Features/*/migrations')));
+
+        foreach (array_filter(File::glob(app_path('Features/*/lang')), is_string(...)) as $path) {
+            $this->loadJsonTranslationsFrom($path);
+        }
     }
 
     /**

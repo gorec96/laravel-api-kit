@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Features\Roles\Actions\CreateRole;
+use App\Features\Roles\Enums\Permission;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -23,5 +25,6 @@ final class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+        User::query()->oldest('id')->firstOrFail()->assignRole(resolve(CreateRole::class)->handle('admin', Permission::cases())); // feature:Roles
     }
 }

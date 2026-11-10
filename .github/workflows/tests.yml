@@ -36,3 +36,47 @@ jobs:
 
       - name: Run Checks
         run: composer test
+
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Application
+        run: composer setup
+
+      # A project may start without any of the features, so the kit has to pass its checks without each one...
+      - name: Run Checks Without Each Feature
+        run: |
+          all=()
+
+          for manifest in app/Features/*/feature.json; do
+            [ -e "$manifest" ] || continue
+
+            feature=$(basename "$(dirname "$manifest")")
+            all+=("--delete=$feature")
+
+            # Exit code 2 means another feature requires this one: they are deleted together below...
+            php artisan features:select --delete="$feature" || { [ $? -eq 2 ] && continue; exit 1; }
+            composer test
+
+            git checkout -- .
+            composer install --quiet
+          done
+
+          if [ ${#all[@]} -gt 0 ]; then
+            php artisan features:select "${all[@]}"
+            composer test
+          fi

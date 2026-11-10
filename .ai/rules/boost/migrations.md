@@ -1,5 +1,6 @@
 ---
 paths:
+  - 'app/Features/*/migrations/**'
   - 'database/migrations/**'
 ---
 

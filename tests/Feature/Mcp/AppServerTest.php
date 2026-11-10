@@ -40,7 +40,7 @@ test('the mcp endpoint lists tools for token holders', function (): void {
 });
 
 test('tools are hidden from tokens without the ability they need', function (): void {
-    $token = User::factory()->create()->createToken('agent', ['posts:read'])->plainTextToken;
+    $token = User::factory()->create()->createToken('agent', ['unknown:ability'])->plainTextToken;
 
     $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0',

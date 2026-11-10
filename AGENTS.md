@@ -6,6 +6,7 @@
 This application is an API only Laravel application. There is no frontend, no Blade views, no Vite and no web routes. Every response is JSON.
 
 - Clients authenticate with Sanctum personal access tokens: `Authorization: Bearer <token>`. Never add session or cookie based auth flows, CSRF endpoints or redirects. Guests get a JSON `401`.
+- Optional functionality (roles and permissions, and whatever comes next) lives in `app/Features/{Name}`, one self-contained folder per feature. The core never depends on it.
 - Run `composer test` before finishing: it runs Rector (dry-run), Pint, Larastan (level max + strict rules), 100% type coverage and the test suite. Every PHP file declares `strict_types`.
 
 === .ai/data rules ===
@@ -48,8 +49,8 @@ Assume the database has already been leaked. Every column, row, cache entry, log
 
 #### Delete everything with the account
 
-- `App\Actions\DeleteUser` erases everything stored about a person. Any new table, column, or stored file that relates to a user must cascade on delete or be removed explicitly in `DeleteUser`, and be covered by `tests/Feature/Settings/ProfileTest.php`.
-- Polymorphic tables have no foreign key to cascade: `DeleteUser` deletes the user's `personal_access_tokens` itself. When an agent starts remembering conversations, `DeleteUser` must delete the user's `agent_conversations` and `agent_conversation_messages` too.
+- `App\Actions\DeleteUser` erases everything stored about a person. Any new table, column, or stored file that relates to a user must cascade on delete or be removed explicitly in `DeleteUser`, and be covered by `tests/Feature/Settings/ProfileTest.php`, or by the feature's own tests when it belongs to a feature in `app/Features`.
+- Polymorphic tables have no foreign key to cascade: `DeleteUser` deletes the user's `personal_access_tokens` itself. What a feature in `app/Features` stores is erased by the feature itself, never by `DeleteUser`: when an agent starts remembering conversations, the `Ai` feature must delete the user's `agent_conversations` and `agent_conversation_messages` from a `deleting` model event.
 
 #### Third parties and uploads
 

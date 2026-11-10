@@ -1,4 +1,4 @@
-@scoped(['app/Http/**', 'routes/**'])
+@scoped(['app/Http/**', 'app/Features/*/Http/**', 'routes/**'])
 ### Controllers
 
 - Controllers are CRUD by design: their only public methods are `index`, `store`, `show`, `update`, and `destroy`.

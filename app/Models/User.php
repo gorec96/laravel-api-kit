@@ -19,6 +19,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use SensitiveParameter;
+use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'locale'])]
 #[Hidden(['password', 'remember_token'])]
@@ -31,6 +32,7 @@ final class User extends Authenticatable implements HasLocalePreference, MustVer
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
+    use HasRoles; // feature:Roles
     use Notifiable;
 
     /**

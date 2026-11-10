@@ -1,5 +1,6 @@
 ---
 paths:
+  - 'app/Features/*/Http/**'
   - 'app/Http/**'
   - 'app/Providers/**'
 ---

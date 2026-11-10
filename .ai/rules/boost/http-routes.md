@@ -1,5 +1,6 @@
 ---
 paths:
+  - 'app/Features/*/Http/**'
   - 'app/Http/**'
   - 'routes/**'
 ---
@@ -27,7 +28,3 @@ paths:
 - Put input interpretation in form request methods (`$request->emailOwner()`), and complex checks in `App\Rules` validation rules.
 - When the check and the write cannot be split without losing a framework guarantee, the form request method runs the check and hands the write to the action: `CreateNewPasswordRequest::resetPassword()` keeps the password broker's constant-time reset.
 - `tests/Unit/ArchTest.php` enforces this.
-
-## APIs & Eloquent Resources
-
-- For APIs, default to using Eloquent API Resources and API versioning unless existing API routes do not, then you should follow existing application convention.

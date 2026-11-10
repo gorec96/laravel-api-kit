@@ -2,6 +2,8 @@
 
 A modern, AI-first, API-only starter kit for Laravel 13. No frontend, no Blade, no Vite: just a clean JSON API with token authentication, JSON:API responses, an MCP server for AI agents and a test suite that covers every endpoint.
 
+It is also the base for whole projects: complete, optional [features](#features) such as roles and permissions live in their own folders, and a new project keeps only the ones it needs.
+
 It is built the way the official Laravel starter kits are built: the same skeleton, the same conventions, the same tooling, only with the frontend taken out and the API pieces put in.
 
 ## Requirements
@@ -18,7 +20,7 @@ composer setup
 composer dev
 ```
 
-`composer setup` installs the dependencies, creates `.env`, generates the app key, migrates the SQLite database and runs `php artisan boost:install` to set up your AI agents. `composer dev` starts the server, the queue worker and the log tail together.
+`composer setup` installs the dependencies, creates `.env`, generates the app key, asks which [features](#features) the project keeps, migrates the SQLite database and runs `php artisan boost:install` to set up your AI agents. `composer dev` starts the server, the queue worker and the log tail together.
 
 The API is served at `http://localhost:8000/api/v1`.
 
@@ -30,6 +32,7 @@ The API is served at `http://localhost:8000/api/v1`.
 | Authentication | Laravel Sanctum personal access tokens |
 | Responses | First-party JSON:API resources (`JsonApiResource`) |
 | AI tooling | Laravel Boost, Laravel MCP, Laravel AI SDK |
+| Features | Optional, self-contained folders in `app/Features`, chosen when a project starts |
 | Testing | Pest |
 | Code style | Laravel Pint, strict preset (`strict_types`, final classes, strict comparison) |
 | Static analysis | Larastan, level max + phpstan-strict-rules |
@@ -37,6 +40,59 @@ The API is served at `http://localhost:8000/api/v1`.
 | Type coverage | Pest type coverage, 100% required |
 | API documentation | Scramble (OpenAPI 3.1) |
 | CI | GitHub Actions on PHP 8.4 and 8.5 |
+
+## Features
+
+Everything beyond the core (registration, login, profile, tokens) is a feature: one self-contained folder in `app/Features`, with its own routes, migrations, tests and Composer packages. A new project keeps the ones it needs and deletes the rest:
+
+```bash
+php artisan features:select
+```
+
+`composer setup` runs it for you. After a confirmation, an unselected feature is deleted for good: its folder, its tests in `tests/Feature/Features`, every line tagged `// feature:{Name}` in the rest of the code, and its Composer packages. Without a terminal, as in CI, nothing is asked and everything is kept. Once a project has made its choice, remove the command from the `setup` script in `composer.json`.
+
+To skip the questions, name what goes: `php artisan features:select --delete=Roles --delete=Ai`. A feature that another one requires can only be deleted together with it.
+
+| Feature | What it adds |
+| --- | --- |
+| `Ai` | The [Laravel AI SDK](https://laravel.com/docs/ai-sdk), configured, with the tables for agent conversations |
+| `Roles` | Roles and permissions, built on [spatie/laravel-permission](https://spatie.be/docs/laravel-permission), with the endpoints to manage them |
+
+### Adding a feature
+
+1. Create `app/Features/{Name}`, shaped like `app/` (`Actions`, `Http/Controllers`, `Http/Requests`, `Models`, `Factories`, ...). Its `routes.php`, its `migrations` folder and the JSON translations in its `lang` folder are loaded automatically, the routes under `/api/v1`.
+2. Describe it in `app/Features/{Name}/feature.json`:
+   - `description`: what `features:select` shows.
+   - `packages`: the Composer packages only this feature needs.
+   - `files`: what it keeps outside its folder, such as `config/blog.php`.
+   - `requires`: the other features it can not work without.
+3. Put its tests in `tests/Feature/Features/{Name}`.
+4. Where it has to hook into code outside its folder (a trait on `User`, an enum case, an MCP tool, a scheduled command), end that line with `// feature:{Name}`, so the line leaves with the feature. In `.env.example` the tag is `# feature:{Name}`.
+5. Code that runs at boot (Artisan commands, event listeners, rate limiters) goes in the feature's own service provider, registered in `bootstrap/providers.php` on a tagged line.
+
+The conventions of the core apply to every feature, and the architecture tests check them in each folder. In CI, the `features` job deletes each feature in turn, then all of them, and runs `composer test` every time: a feature that does not leave cleanly fails there.
+
+### Roles
+
+| Method | URI | Description |
+| --- | --- | --- |
+| `GET` | `/roles` | List the roles with their permissions, paginated |
+| `POST` | `/roles` | Create a role (`name`, `permissions`) |
+| `PATCH` | `/roles/{role}` | Rename a role and replace its permissions |
+| `DELETE` | `/roles/{role}` | Delete a role, taking it away from its users |
+| `GET` | `/users/{user}/roles` | List the roles of a user |
+| `PUT` | `/users/{user}/roles` | Replace the roles of a user (`roles`, by name) |
+
+Every endpoint needs a full token and the `roles:manage` permission, except that users may always list their own roles. Without the permission, another user's roles answer `404`, like an account that does not exist.
+
+Permissions are defined in code, as the cases of `App\Features\Roles\Enums\Permission`. Add yours there and check them in the form request of the endpoint: `$user->checkPermissionTo(Permission::ManageRoles)`.
+
+`php artisan db:seed` gives the first user an `admin` role with every permission. In production, create the first admin from `php artisan tinker`:
+
+```php
+$admin = resolve(CreateRole::class)->handle('admin', Permission::cases());
+User::firstWhere('email', 'you@example.com')->assignRole($admin);
+```
 
 ## Endpoints
 
@@ -162,7 +218,7 @@ The included `CurrentUserTool` is a small, tested example to copy from.
 
 ### Laravel AI SDK
 
-The [Laravel AI SDK](https://laravel.com/docs/ai-sdk) is installed and configured (`config/ai.php`), so building agents, embeddings or structured output is one `php artisan make:agent` away. Add a provider key to `.env` to get started.
+The [Laravel AI SDK](https://laravel.com/docs/ai-sdk) is the `Ai` [feature](#features): installed and configured (`config/ai.php`), so building agents, embeddings or structured output is one `php artisan make:agent` away. Add a provider key to `.env` to get started.
 
 ## API Documentation
 
@@ -233,6 +289,7 @@ These are the features that showed up as essential across the official Laravel s
 | Tests | Pest feature tests for every endpoint |
 | Code quality | Rector, Pint, Larastan and CI |
 | AI tooling | Boost, MCP server, AI SDK |
+| Optional features | `app/Features`, kept or deleted with `features:select`: roles and permissions, AI SDK |
 | API documentation | Scramble, generated from the code |
 
 ### Laravel 13 features in use
@@ -249,7 +306,6 @@ Each of these is a good idea for some APIs and dead weight for others, so they'r
 - **OAuth 2.1 (Laravel Passport)**: needed for third-party apps and for MCP clients that only speak OAuth. The authorization flow needs a browser login and a consent page, so it brings web routes and views into the app. Following the [Laravel MCP docs](https://laravel.com/docs/mcp#authentication), the kit stays on Sanctum until you need it. To add it: install [Passport](https://laravel.com/docs/passport#installation), publish the consent view with `php artisan vendor:publish --tag=mcp-views`, register it with `Passport::authorizationView()`, add a login page, then call `Mcp::oauthRoutes()` and protect the server with `auth:api` in `routes/ai.php`.
 - **Two-factor authentication and passkeys**: provided by Laravel Fortify in the official starter kits.
 - **Filtering and sorting**: [Spatie Query Builder](https://spatie.be/docs/laravel-query-builder) pairs well with JSON:API resources.
-- **Roles and permissions**: start with Laravel's policies and gates; reach for a package when they're not enough.
 - **Monitoring**: Laravel Nightwatch, Pulse or Telescope.
 - **Social login**: Laravel Socialite.
 
