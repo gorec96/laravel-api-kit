@@ -97,6 +97,8 @@ return [
             'view' => 'scramble::scalar',
             'cdn' => 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.72.4',
             'theme' => 'laravel',
+            // Scramble merges its defaults in, which route "try it" requests through proxy.scalar.com: null sends them straight to the API...
+            'proxyUrl' => null,
             'darkMode' => false,
             'showDeveloperTools' => 'never',
             'agent' => ['disabled' => true],
