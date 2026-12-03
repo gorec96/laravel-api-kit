@@ -1,0 +1,20 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+
+parameters:
+    paths:
+        - app/
+        - bootstrap/app.php
+        - config/
+        - database/
+        - routes/
+
+    level: max
+
+    reportUnmatchedIgnoredErrors: true
+
+    strictRules:
+        # Eloquent forwards builder and macro calls, so this rule only reports false positives on Laravel code...
+        dynamicCallOnStaticMethod: false

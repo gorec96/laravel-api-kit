@@ -1,0 +1,15 @@
+{
+  "enabledPlugins": {
+    "laravel@laravel": true,
+    "laravel-lsp@laravel": true
+  },
+  "extraKnownMarketplaces": {
+    "laravel": {
+      "source": {
+        "source": "github",
+        "repo": "laravel/agent-skills"
+      }
+    }
+  },
+  "autoMemoryEnabled": false
+}

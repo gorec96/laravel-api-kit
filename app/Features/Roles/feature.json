@@ -1,0 +1,5 @@
+{
+    "description": "Roles and permissions, with the endpoints to manage them",
+    "packages": ["spatie/laravel-permission"],
+    "files": ["config/permission.php"]
+}

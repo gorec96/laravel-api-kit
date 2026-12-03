@@ -1,0 +1,5 @@
+{
+    "description": "The Laravel AI SDK, configured, with the tables for agent conversations",
+    "packages": ["laravel/ai"],
+    "files": ["config/ai.php"]
+}

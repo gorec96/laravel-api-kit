@@ -1,0 +1,5 @@
+{
+    "description": "An MCP server at /mcp, so AI agents can use the API with the user's tokens",
+    "packages": ["laravel/mcp"],
+    "files": ["routes/ai.php"]
+}
