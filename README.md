@@ -93,6 +93,8 @@ To skip the questions, name what goes: `php artisan features:select --delete=Rol
 
 The conventions of the core apply to every feature, and the architecture tests check them in each folder. In CI, the `features` job deletes each feature in turn, then all of them, and runs `composer test` every time: a feature that does not leave cleanly fails there.
 
+Coding agents get these steps as the [`creating-features`](.ai/skills/creating-features/SKILL.md) skill, which `composer setup` installs for them: ask yours to create a feature and it follows the procedure, from the manifest to a green build.
+
 ### Roles
 
 | Method | URI | Description |

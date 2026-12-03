@@ -93,6 +93,8 @@ Per saltare le domande, indica cosa eliminare: `php artisan features:select --de
 
 Le convenzioni del core valgono per ogni feature, e i test di architettura le controllano in ogni cartella. In CI il job `features` elimina ogni feature a turno, poi tutte insieme, e ogni volta lancia `composer test`: una feature che non se ne va in modo pulito fallisce lì.
 
+Gli agenti AI ricevono questi passi come skill [`creating-features`](.ai/skills/creating-features/SKILL.md), che `composer setup` installa per loro: chiedi al tuo agente di creare una feature e seguirà la procedura, dal manifest fino alla build verde.
+
 ### Roles
 
 | Metodo | URI | Descrizione |
