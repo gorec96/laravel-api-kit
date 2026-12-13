@@ -128,6 +128,6 @@ test('every alert says what happened and how to react', function (SecurityEvent 
         ->and($mail->introLines)->toBe([
             $event->description(),
             'If this was you, no further action is required.',
-            'If it was not you, reset your password right away: it signs out every device.',
+            $event->advice(),
         ]);
 })->with(SecurityEvent::cases());

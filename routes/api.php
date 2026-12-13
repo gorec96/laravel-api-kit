@@ -11,7 +11,10 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\RecoveryCodeController;
 use App\Http\Controllers\Settings\TokenController;
+use App\Http\Controllers\Settings\TwoFactorConfirmationController;
+use App\Http\Controllers\Settings\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [RegisteredUserController::class, 'store'])
@@ -61,5 +64,18 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->middleware('throttle:6,1')
             ->name('tokens.store');
         Route::delete('/user/tokens/{token}', [TokenController::class, 'destroy'])->name('tokens.destroy');
+
+        Route::post('/user/two-factor', [TwoFactorController::class, 'store'])
+            ->middleware('throttle:current-password')
+            ->name('two-factor.store');
+        Route::delete('/user/two-factor', [TwoFactorController::class, 'destroy'])
+            ->middleware('throttle:current-password')
+            ->name('two-factor.destroy');
+        Route::post('/user/two-factor/confirmation', [TwoFactorConfirmationController::class, 'store'])
+            ->middleware('throttle:6,1')
+            ->name('two-factor.confirmation.store');
+        Route::post('/user/two-factor/recovery-codes', [RecoveryCodeController::class, 'store'])
+            ->middleware('throttle:current-password')
+            ->name('two-factor.recovery-codes.store');
     });
 });

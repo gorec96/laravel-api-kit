@@ -22,5 +22,14 @@
     "A change of your email address was requested": "È stato chiesto di cambiare il tuo indirizzo email",
     "Someone asked to change the email address of your account. It changes only once the new address is confirmed.": "Qualcuno ha chiesto di cambiare l'indirizzo email del tuo account. Cambierà solo quando il nuovo indirizzo sarà confermato.",
     "If this was you, no further action is required.": "Se l'hai fatto tu, non devi fare nulla.",
-    "If it was not you, reset your password right away: it signs out every device.": "Se non l'hai fatto tu, reimposta subito la password: così tutti i dispositivi verranno disconnessi."
+    "If it was not you, reset your password right away: it signs out every device.": "Se non l'hai fatto tu, reimposta subito la password: così tutti i dispositivi verranno disconnessi.",
+    "Two-factor authentication was turned on": "L'autenticazione a due fattori è stata attivata",
+    "Two-factor authentication was turned off": "L'autenticazione a due fattori è stata disattivata",
+    "New recovery codes were created": "Sono stati creati nuovi codici di recupero",
+    "Signing in to your account now needs a code from your authenticator app. Every other device was signed out.": "Per accedere al tuo account ora serve un codice dall'app di autenticazione. Tutti gli altri dispositivi sono stati disconnessi.",
+    "Signing in to your account no longer needs a code from your authenticator app.": "Per accedere al tuo account non serve più un codice dall'app di autenticazione.",
+    "New recovery codes were created for your account, and the old ones no longer work.": "Sono stati creati nuovi codici di recupero per il tuo account, e quelli vecchi non funzionano più.",
+    "If it was not you, reset your password right away and contact us: signing in again will need our help.": "Se non l'hai fatto tu, reimposta subito la password e contattaci: per accedere di nuovo ti servirà il nostro aiuto.",
+    "If it was not you, reset your password right away, then turn two-factor authentication on again.": "Se non l'hai fatto tu, reimposta subito la password, poi riattiva l'autenticazione a due fattori.",
+    "If it was not you, reset your password right away, then create new recovery codes.": "Se non l'hai fatto tu, reimposta subito la password, poi crea nuovi codici di recupero."
 }

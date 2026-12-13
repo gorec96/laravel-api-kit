@@ -47,6 +47,6 @@ final class SecurityAlert extends Notification implements ShouldBeEncrypted, Sho
             ->subject(__($this->event->subject()))
             ->line(__($this->event->description()))
             ->line(__('If this was you, no further action is required.'))
-            ->line(__('If it was not you, reset your password right away: it signs out every device.'));
+            ->line(__($this->event->advice()));
     }
 }

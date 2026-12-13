@@ -22,5 +22,6 @@ final readonly class DeleteUser
         });
 
         Cache::forget($user->pendingEmailCacheKey());
+        Cache::forget($user->pendingTwoFactorSecretCacheKey());
     }
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\TokenAbility;
+use App\Models\RecoveryCode;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
 use App\Notifications\VerifyNewEmail;
@@ -158,4 +159,15 @@ test('password changes and account deletion share the same attempts', function (
     $this->withToken($token)->deleteJson('/api/v1/user', ['password' => 'password'])->assertTooManyRequests();
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('deleting the account erases its two-factor setup and recovery codes', function (): void {
+    Sanctum::actingAs($user = User::factory()->create(), ['*']);
+    RecoveryCode::factory()->for($user)->create();
+
+    $this->postJson('/api/v1/user/two-factor', ['password' => 'password'])->assertCreated();
+    $this->deleteJson('/api/v1/user', ['password' => 'password'])->assertNoContent();
+
+    expect($user->pendingTwoFactorSecret())->toBeNull()
+        ->and(RecoveryCode::query()->count())->toBe(0);
 });
