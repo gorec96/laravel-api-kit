@@ -30,7 +30,7 @@ final class AccessTokenController extends Controller
 
         $user->notify(new SecurityAlert(SecurityEvent::SignIn));
 
-        return response()->json(['token' => $token]);
+        return response()->json(['token' => $token], 200, ['Cache-Control' => 'no-store']);
     }
 
     /**

@@ -14,7 +14,7 @@ test('users can exchange their credentials for a token', function (): void {
         'email' => $user->email,
         'password' => 'password',
         'device_name' => 'CLI',
-    ])->assertOk()->assertJsonStructure(['token']);
+    ])->assertOk()->assertJsonStructure(['token'])->assertHeader('Cache-Control', 'no-store, private');
 
     expect($user->tokens()->sole()->name)->toBe('CLI');
 });

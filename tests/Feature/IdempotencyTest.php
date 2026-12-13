@@ -190,6 +190,18 @@ test('guest requests are never replayed', function (): void {
     expect($this->user->tokens()->where('name', 'CLI')->count())->toBe(2);
 });
 
+test('a sign-in sent with a token never keeps the new token for a retry', function (): void {
+    $credentials = ['email' => $this->user->email, 'password' => 'password', 'device_name' => 'CLI'];
+
+    $this->withToken($this->token->plainTextToken)->withHeader('Idempotency-Key', 'login')->postJson('/api/v1/login', $credentials)->assertOk();
+
+    $this->withToken($this->token->plainTextToken)
+        ->withHeader('Idempotency-Key', 'login')
+        ->postJson('/api/v1/login', $credentials)
+        ->assertConflict()
+        ->assertJsonMissingPath('token');
+});
+
 test('a key longer than 255 characters is refused', function (): void {
     $this->withToken($this->token->plainTextToken)
         ->withHeader('Idempotency-Key', str_repeat('a', 256))

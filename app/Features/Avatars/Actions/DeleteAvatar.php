@@ -6,26 +6,39 @@ namespace App\Features\Avatars\Actions;
 
 use App\Features\Avatars\Models\Avatar;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 final readonly class DeleteAvatar
 {
     /**
-     * Delete the user's avatar and its file, if they have one.
+     * Delete the user's avatar and its file, if they have one. Inside the
+     * transaction that deletes the account, the file goes only once that
+     * transaction commits, so a deletion rolled back keeps its avatar whole.
      */
     public function handle(User $user): void
     {
-        // An upload running meanwhile could otherwise point the row at a new file that this would leave behind...
-        $path = Avatar::lockFor($user)->block(5, function () use ($user): ?string {
-            $avatar = Avatar::query()->whereBelongsTo($user)->first();
+        $lock = Avatar::lockFor($user);
 
-            $avatar?->delete();
+        try {
+            // An upload running meanwhile could otherwise point the row at a new file that this would leave behind...
+            $lock->block(5);
+        } catch (LockTimeoutException) {
+            // An upload holds the lock only for a moment: one that does not let go never stops the deletion...
+        }
 
-            return $avatar?->path;
+        $avatar = Avatar::query()->whereBelongsTo($user)->first();
+        $avatar?->delete();
+
+        DB::afterCommit(function () use ($avatar, $lock): void {
+            if ($avatar instanceof Avatar) {
+                Storage::disk(Avatar::DISK)->delete($avatar->path);
+            }
+
+            $lock->release();
         });
 
-        if (is_string($path)) {
-            Storage::disk(Avatar::DISK)->delete($path);
-        }
+        DB::afterRollBack(fn (): bool => $lock->release());
     }
 }

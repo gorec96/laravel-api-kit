@@ -75,6 +75,21 @@ test('a code from the app turns two-factor authentication on, signing out every 
     Notification::assertSentTo($user, SecurityAlert::class, fn (SecurityAlert $alert): bool => $alert->event === SecurityEvent::TwoFactorEnabled);
 });
 
+test('turning two-factor authentication on cancels a pending email change', function (): void {
+    Notification::fake();
+
+    $user = User::factory()->create();
+    $token = $user->createToken('laptop')->plainTextToken;
+    $this->withToken($token)->patchJson('/api/v1/user', ['name' => $user->name, 'email' => 'attacker@example.com'])->assertOk();
+    $secret = $this->withToken($token)->postJson('/api/v1/user/two-factor', ['password' => 'password'])->json('secret');
+
+    $this->withToken($token)
+        ->postJson('/api/v1/user/two-factor/confirmation', ['code' => ($this->code)($secret)])
+        ->assertCreated();
+
+    expect($user->pendingEmail())->toBeNull();
+});
+
 test('the secret saved is the one the code was checked against, even if a new setup starts meanwhile', function (): void {
     $user = User::factory()->create();
     $token = $user->createToken('laptop')->plainTextToken;
