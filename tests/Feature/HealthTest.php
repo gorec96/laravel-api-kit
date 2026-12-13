@@ -11,3 +11,7 @@ test('unknown routes return json', function (): void {
         ->assertNotFound()
         ->assertJsonStructure(['message']);
 });
+
+test('stored files are never served from a /storage url', function (string $method): void {
+    $this->json($method, '/storage/avatars/photo.webp')->assertNotFound();
+})->with(['GET', 'PUT']);

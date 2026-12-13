@@ -76,6 +76,7 @@ To skip the questions, name what goes: `php artisan features:select --delete=Rol
 | Feature | What it adds |
 | --- | --- |
 | `Ai` | The [Laravel AI SDK](https://laravel.com/docs/ai-sdk), configured, with the tables for agent conversations |
+| `Avatars` | [Profile pictures](#avatars), re-encoded without their metadata and served only to their owner |
 | `Mcp` | An [MCP server](#mcp-server) at `/mcp`, so AI agents can use the API with the user's tokens |
 | `Roles` | Roles and permissions, built on [spatie/laravel-permission](https://spatie.be/docs/laravel-permission), with the endpoints to manage them |
 
@@ -131,6 +132,18 @@ php artisan mcp:inspector mcp
 ### AI SDK
 
 The `Ai` feature installs and configures the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) (`config/ai.php`), so building agents, embeddings or structured output is one `php artisan make:agent` away. Add a provider key to `.env` to get started.
+
+### Avatars
+
+| Method | URI | Description |
+| --- | --- | --- |
+| `GET` | `/user/avatar` | Download the avatar, a square WebP picture |
+| `POST` | `/user/avatar` | Upload a JPEG, PNG or WebP picture as `avatar`, in multipart form data |
+| `DELETE` | `/user/avatar` | Delete the avatar |
+
+Downloading needs `profile:read`, changing the avatar a full token. The feature is the reference for uploads, handled as [`.ai/guidelines/data.blade.php`](.ai/guidelines/data.blade.php) asks: the picture is re-encoded with GD (turned upright, cropped to a square of at most 512 pixels, saved as WebP), so its original bytes, its EXIF metadata and its filename never reach storage. It is stored under a random name on the default disk, which must be private, and only its owner can download it. Size (5 MB) and dimensions (4096 pixels) are checked before the picture is ever decoded. Deleting the account deletes the picture and its file.
+
+The `local` disk does not serve files from `/storage` URLs (`serve` is off in `config/filesystems.php`), so an endpoint that checks who asks is the only way to a file. The feature needs PHP's `gd` extension with WebP support, and `exif` to turn photos upright.
 
 ## Endpoints
 
@@ -338,7 +351,7 @@ These are the features that showed up as essential across the official Laravel s
 | Tests | Pest feature tests for every endpoint |
 | Code quality | Rector, Pint, Larastan and CI |
 | AI tooling | Boost and project rules for agents; MCP server and AI SDK as optional features |
-| Optional features | `app/Features`, kept or deleted with `features:select`: roles and permissions, AI SDK, MCP server |
+| Optional features | `app/Features`, kept or deleted with `features:select`: roles and permissions, profile pictures, AI SDK, MCP server |
 | API documentation | Scramble, generated from the code |
 
 ### Laravel 13 features in use
