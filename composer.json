@@ -15,7 +15,7 @@
         "php": "^8.4",
         "dedoc/scramble": "^0.13.48",
         "laravel/ai": "^1.2",
-        "laravel/framework": "^13.17",
+        "laravel/framework": "^13.46",
         "laravel/mcp": "^1.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
