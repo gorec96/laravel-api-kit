@@ -196,7 +196,7 @@ The abilities a token may be granted are the cases of `App\Enums\TokenAbility`. 
 
 ### Idempotent retries
 
-A client that retries a `POST` or `PATCH` after a timeout can send an `Idempotency-Key` header, any string up to 255 characters (a UUID works). The first request with a key runs; a retry with the same key and the same body gets the stored response back with an `Idempotent-Replayed: true` header, exposed through CORS, instead of creating a second token or a second upload.
+A client that retries a request that changes something, with any method but `GET`, `HEAD` and `OPTIONS`, after a timeout can send an `Idempotency-Key` header, any string up to 255 characters (a UUID works). The first request with a key runs; a retry with the same key and the same body gets the stored response back with an `Idempotent-Replayed: true` header, exposed through CORS, instead of creating a second token or a second upload. Even a `PUT` or `DELETE` that leaves the same state would answer differently the second time: a password change retried after it succeeded would get a `422` for the old current password, a revoked token a `404`.
 
 - Keys belong to the token that sent them: another token, even one of the same user, never gets the response.
 - The same key with a different body answers `422`, and a retry while the first request is still running answers `409`.
@@ -345,7 +345,7 @@ These are the features that showed up as essential across the official Laravel s
 | Secure defaults | Strict models, automatic eager loading, immutable dates, no destructive commands in production, strong passwords, no stray HTTP calls in tests |
 | Email languages | English and Italian, chosen per user through `HasLocalePreference` |
 | Request tracing | `Request-Id` header, the same ID in logs and queued jobs |
-| Safe retries | `Idempotency-Key` header on `POST` and `PATCH`, replayed only to the token that sent it |
+| Safe retries | `Idempotency-Key` header on every method but `GET`, `HEAD` and `OPTIONS`, replayed only to the token that sent it |
 | Security alerts | Emails for sign-ins, new tokens, password and email changes |
 | Health check | `/up` |
 | Tests | Pest feature tests for every endpoint |
