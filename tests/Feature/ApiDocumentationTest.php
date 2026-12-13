@@ -12,6 +12,16 @@ test('the openapi document is served locally', function (): void {
         ->and($document['paths']['/v1/user']['get']['responses']['200']['content'])->toHaveKey('application/vnd.api+json');
 });
 
+test('the input of a delete is documented as a json body, never in the url', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
+
+    $operation = $this->getJson('/docs/api.json')->assertOk()->json('paths./v1/user/two-factor.delete');
+
+    expect($operation)->not->toHaveKey('parameters')
+        ->and($operation['requestBody']['content']['application/json']['schema']['properties'])->toHaveKeys(['password', 'code', 'recovery_code'])
+        ->and($operation['requestBody']['content']['application/json']['schema']['required'])->toBe(['password']);
+});
+
 test('the interactive reference is served locally, without a third-party proxy', function (): void {
     app()->detectEnvironment(fn (): string => 'local');
 

@@ -6,6 +6,13 @@ namespace App\Providers;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\Parameter;
+use Dedoc\Scramble\Support\Generator\RequestBodyObject;
+use Dedoc\Scramble\Support\Generator\Schema;
+use Dedoc\Scramble\Support\Generator\Types\ObjectType;
+use Dedoc\Scramble\Support\Generator\Types\StringType;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -37,6 +44,7 @@ final class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureApiDocumentation();
         $this->configureFeatures();
         $this->configureRateLimiting();
         $this->configureUrls();
@@ -68,6 +76,47 @@ final class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Document the input of DELETE endpoints as a JSON body, which is where they read it from.
+     * Scramble puts it in the query string, which would tell clients to send passwords and
+     * codes in the URL, where proxies, servers and browsers log them.
+     */
+    private function configureApiDocumentation(): void
+    {
+        Scramble::configure()->withOperationTransformers(function (Operation $operation): void {
+            if ($operation->method !== 'delete') {
+                return;
+            }
+
+            $body = new ObjectType;
+            $parameters = [];
+
+            foreach ($operation->parameters as $parameter) {
+                if (! $parameter instanceof Parameter || $parameter->in !== 'query') {
+                    $parameters[] = $parameter;
+
+                    continue;
+                }
+
+                $body->addProperty($parameter->name, $parameter->schema instanceof Schema ? $parameter->schema->type : new StringType);
+
+                if ($parameter->required) {
+                    $body->addRequired([$parameter->name]);
+                }
+            }
+
+            if (count($parameters) === count($operation->parameters)) {
+                return;
+            }
+
+            $schema = new Schema;
+            $schema->type = $body;
+
+            $operation->parameters = $parameters;
+            $operation->addRequestBodyObject(RequestBodyObject::make()->setContent('application/json', $schema));
+        });
     }
 
     /**
