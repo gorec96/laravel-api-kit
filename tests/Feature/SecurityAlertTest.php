@@ -27,6 +27,18 @@ test('the user is told about every sign-in', function (): void {
     Notification::assertSentTo($this->user, SecurityAlert::class, fn (SecurityAlert $alert): bool => $alert->event === SecurityEvent::SignIn);
 });
 
+test('an address that was never verified gets no alerts', function (): void {
+    $user = User::factory()->unverified()->create(['email' => 'someone-else@example.com']);
+
+    $this->postJson('/api/v1/login', [
+        'email' => 'someone-else@example.com',
+        'password' => 'password',
+        'device_name' => 'CLI',
+    ])->assertOk();
+
+    Notification::assertNotSentTo($user, SecurityAlert::class);
+});
+
 test('a failed sign-in tells nobody', function (): void {
     $this->postJson('/api/v1/login', [
         'email' => 'taylor@laravel.com',

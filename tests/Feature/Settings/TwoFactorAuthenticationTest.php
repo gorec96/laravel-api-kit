@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Actions\CreateTwoFactorAuthentication;
 use App\Enums\SecurityEvent;
 use App\Enums\TokenAbility;
 use App\Models\User;
 use App\Notifications\SecurityAlert;
 use App\Services\TwoFactorCodes;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use PragmaRX\Google2FA\Google2FA;
@@ -22,7 +25,8 @@ test('setting up two-factor authentication gives a secret for the app, without t
 
     $response = $this->withToken($user->createToken('laptop')->plainTextToken)
         ->postJson('/api/v1/user/two-factor', ['password' => 'password'])
-        ->assertCreated();
+        ->assertCreated()
+        ->assertHeader('Cache-Control', 'no-store, private');
 
     $secret = $response->json('secret');
 
@@ -55,6 +59,7 @@ test('a code from the app turns two-factor authentication on, signing out every 
     $codes = $this->withToken($current->plainTextToken)
         ->postJson('/api/v1/user/two-factor/confirmation', ['code' => ($this->code)($secret)])
         ->assertCreated()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->json('recovery_codes');
 
     $user->refresh();
@@ -68,6 +73,23 @@ test('a code from the app turns two-factor authentication on, signing out every 
         ->and($user->recoveryCodes()->pluck('hash')->all())->toEqualCanonicalizing(array_map(fn (string $code): string => hash('sha256', $code), $codes));
 
     Notification::assertSentTo($user, SecurityAlert::class, fn (SecurityAlert $alert): bool => $alert->event === SecurityEvent::TwoFactorEnabled);
+});
+
+test('the secret saved is the one the code was checked against, even if a new setup starts meanwhile', function (): void {
+    $user = User::factory()->create();
+    $token = $user->createToken('laptop')->plainTextToken;
+    $secret = $this->withToken($token)->postJson('/api/v1/user/two-factor', ['password' => 'password'])->json('secret');
+
+    // Another tab starts a new setup between the check of the code and the save...
+    $this->app->resolving(CreateTwoFactorAuthentication::class, function () use ($user): void {
+        Cache::put($user->pendingTwoFactorSecretCacheKey(), Crypt::encryptString('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'));
+    });
+
+    $this->withToken($token)
+        ->postJson('/api/v1/user/two-factor/confirmation', ['code' => ($this->code)($secret)])
+        ->assertCreated();
+
+    expect($user->fresh()->two_factor_secret)->toBe($secret);
 });
 
 test('two-factor authentication stays off without the right code', function (array $body): void {
@@ -133,6 +155,7 @@ test('new recovery codes replace the old ones', function (): void {
     $codes = $this->withToken($user->createToken('laptop')->plainTextToken)
         ->postJson('/api/v1/user/two-factor/recovery-codes', ['password' => 'password', 'code' => ($this->code)($user->two_factor_secret)])
         ->assertCreated()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->json('recovery_codes');
 
     expect($codes)->toHaveCount(8)

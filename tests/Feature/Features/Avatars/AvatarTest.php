@@ -6,11 +6,13 @@ use App\Enums\TokenAbility;
 use App\Features\Avatars\Models\Avatar;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Laravel\Sanctum\Sanctum;
 
 beforeEach(function (): void {
-    Storage::fake();
+    Storage::fake('local');
 
     $this->user = User::factory()->create();
 
@@ -34,7 +36,7 @@ beforeEach(function (): void {
         return UploadedFile::fake()->createWithContent($name, mb_substr($jpeg, 0, 2, '8bit')."\xFF\xE1".pack('n', mb_strlen($exif, '8bit') + 2).$exif.mb_substr($jpeg, 2, null, '8bit'));
     };
 
-    $this->storedBytes = fn (): string => Storage::get(Avatar::query()->sole()->path) ?? '';
+    $this->storedBytes = fn (): string => Storage::disk('local')->get(Avatar::query()->sole()->path) ?? '';
 });
 
 test('an uploaded picture is stored re-encoded as a square webp and served to its owner', function (): void {
@@ -62,24 +64,31 @@ test('nothing of the original file is kept: its bytes, its metadata or its name'
     ])->assertNoContent();
 
     expect(($this->storedBytes)())->toStartWith('RIFF')->not->toContain('GPS 41.9028', 'Exif')
-        ->and(Storage::allFiles())->toHaveCount(1)
-        ->and(Storage::allFiles()[0])->not->toContain('holiday');
+        ->and(Storage::disk('local')->allFiles())->toHaveCount(1)
+        ->and(Storage::disk('local')->allFiles()[0])->not->toContain('holiday');
 });
 
-test('a picture is turned upright as its exif orientation says', function (): void {
+test('a picture is turned upright as its exif orientation says', function (int $orientation, array $red, array $blue): void {
     Sanctum::actingAs($this->user, ['*']);
 
-    // Orientation 6 is displayed turned clockwise: red on top, blue at the bottom...
-    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)(200, 100, orientation: 6)])->assertNoContent();
+    // The photo is red on its left half and blue on its right half, as stored...
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)(200, 100, orientation: $orientation)])->assertNoContent();
 
     $avatar = imagecreatefromstring(($this->storedBytes)());
     $isRed = fn (int $color): bool => ($color >> 16 & 0xFF) > 200 && ($color & 0xFF) < 60;
     $isBlue = fn (int $color): bool => ($color & 0xFF) > 200 && ($color >> 16 & 0xFF) < 60;
 
     expect(imagesx($avatar))->toBe(100)
-        ->and($isRed(imagecolorat($avatar, 10, 10)))->toBeTrue()
-        ->and($isBlue(imagecolorat($avatar, 10, 90)))->toBeTrue();
-});
+        ->and($isRed(imagecolorat($avatar, ...$red)))->toBeTrue()
+        ->and($isBlue(imagecolorat($avatar, ...$blue)))->toBeTrue();
+})->with([
+    'mirrored (2)' => [2, [90, 50], [10, 50]],
+    'upside down (3)' => [3, [90, 50], [10, 50]],
+    'mirrored and turned counter-clockwise (5)' => [5, [50, 10], [50, 90]],
+    'turned clockwise (6)' => [6, [50, 10], [50, 90]],
+    'mirrored and turned clockwise (7)' => [7, [50, 90], [50, 10]],
+    'turned counter-clockwise (8)' => [8, [50, 90], [50, 10]],
+]);
 
 test('a new picture replaces the old one and its file', function (): void {
     Sanctum::actingAs($this->user, ['*']);
@@ -90,7 +99,7 @@ test('a new picture replaces the old one and its file', function (): void {
     $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)(400, 400)])->assertNoContent();
 
     expect(Avatar::query()->sole()->path)->not->toBe($first)
-        ->and(Storage::allFiles())->toBe([Avatar::query()->sole()->path]);
+        ->and(Storage::disk('local')->allFiles())->toBe([Avatar::query()->sole()->path]);
 });
 
 test('the avatar can be deleted with its file', function (): void {
@@ -102,7 +111,7 @@ test('the avatar can be deleted with its file', function (): void {
     $this->get('/api/v1/user/avatar')->assertNotFound();
 
     expect(Avatar::query()->count())->toBe(0)
-        ->and(Storage::allFiles())->toBe([]);
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
 test('a user without an avatar gets a 404', function (): void {
@@ -118,7 +127,7 @@ test('only pictures within the limits are accepted', function (UploadedFile $fil
         ->assertUnprocessable()
         ->assertJsonValidationErrors('avatar');
 
-    expect(Storage::allFiles())->toBe([]);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
 })->with([
     'not a picture' => fn (): UploadedFile => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'),
     'a picture named like another type' => fn (): UploadedFile => UploadedFile::fake()->createWithContent('photo.jpg', '<svg xmlns="http://www.w3.org/2000/svg"/>'),
@@ -167,5 +176,43 @@ test('deleting the account erases its avatar and the file', function (): void {
     $this->deleteJson('/api/v1/user', ['password' => 'password'])->assertNoContent();
 
     expect(Avatar::query()->count())->toBe(0)
-        ->and(Storage::allFiles())->toBe([]);
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+test('pictures stay on the private disk even when the default disk is public', function (): void {
+    config(['filesystems.default' => 'public']);
+    Storage::fake('public');
+    Sanctum::actingAs($this->user, ['*']);
+
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertNoContent();
+
+    $this->get('/api/v1/user/avatar')->assertOk();
+
+    expect(Storage::disk('public')->allFiles())->toBe([])
+        ->and(Storage::disk('local')->allFiles())->toBe([Avatar::query()->sole()->path]);
+});
+
+test('a picture that could not become the avatar is not left on the disk', function (): void {
+    Avatar::saving(fn (): never => throw new RuntimeException('The database is unavailable.'));
+    Sanctum::actingAs($this->user, ['*']);
+
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertInternalServerError();
+
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+test('an upload waits for the one already changing the avatar, and leaves nothing behind if it gives up', function (): void {
+    Sanctum::actingAs($this->user, ['*']);
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertNoContent();
+    $first = Avatar::query()->sole()->path;
+
+    $running = Cache::lock("avatar:{$this->user->id}", 10);
+    $running->get();
+    Sleep::fake(syncWithCarbon: true);
+
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)(400, 400)])->assertInternalServerError();
+
+    $running->release();
+
+    expect(Storage::disk('local')->allFiles())->toBe([$first]);
 });

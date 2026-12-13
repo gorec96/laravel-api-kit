@@ -32,6 +32,7 @@ test('the user can create a token limited to some abilities', function (): void 
             'abilities' => [TokenAbility::ReadProfile->value],
         ])
         ->assertCreated()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->json('token');
 
     expect($user->tokens()->firstWhere('name', 'agent')->abilities)->toBe([TokenAbility::ReadProfile->value]);

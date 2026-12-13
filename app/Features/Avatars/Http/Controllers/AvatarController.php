@@ -28,7 +28,7 @@ final class AvatarController extends Controller
     {
         $avatar = Avatar::query()->whereBelongsTo($user)->firstOrFail();
 
-        return Storage::response($avatar->path, 'avatar.webp', [
+        return Storage::disk(Avatar::DISK)->response($avatar->path, 'avatar.webp', [
             'Content-Type' => 'image/webp',
             'Cache-Control' => 'private, no-cache',
             'X-Content-Type-Options' => 'nosniff',

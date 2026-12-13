@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Enums\TokenAbility;
 use App\Models\User;
+use App\Notifications\VerifyNewEmail;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
     $this->user = User::factory()->create();
@@ -16,7 +19,27 @@ beforeEach(function (): void {
 });
 
 test('a retry with the same key gets the first response without running again', function (): void {
+    Notification::fake();
+    $body = ['name' => $this->user->name, 'email' => 'new@example.com'];
+
     $first = $this->withToken($this->token->plainTextToken)
+        ->withHeader('Idempotency-Key', 'new-email')
+        ->patchJson('/api/v1/user', $body)
+        ->assertOk()
+        ->assertHeaderMissing('Idempotent-Replayed');
+
+    $this->withToken($this->token->plainTextToken)
+        ->withHeader('Idempotency-Key', 'new-email')
+        ->patchJson('/api/v1/user', $body)
+        ->assertOk()
+        ->assertHeader('Idempotent-Replayed', 'true')
+        ->assertExactJson($first->json());
+
+    Notification::assertSentToTimes($this->user, VerifyNewEmail::class, 1);
+});
+
+test('a retry of a request whose response held a secret gets a 409, never the secret', function (): void {
+    $this->withToken($this->token->plainTextToken)
         ->withHeader('Idempotency-Key', 'create-agent')
         ->postJson('/api/v1/user/tokens', $this->body)
         ->assertCreated()
@@ -25,11 +48,15 @@ test('a retry with the same key gets the first response without running again', 
     $this->withToken($this->token->plainTextToken)
         ->withHeader('Idempotency-Key', 'create-agent')
         ->postJson('/api/v1/user/tokens', $this->body)
-        ->assertCreated()
+        ->assertConflict()
         ->assertHeader('Idempotent-Replayed', 'true')
-        ->assertExactJson(['token' => $first->json('token')]);
+        ->assertJsonMissingPath('token');
 
-    expect($this->user->tokens()->where('name', 'agent')->count())->toBe(1);
+    $stored = Cache::get('idempotency:'.$this->token->accessToken->id.':'.hash('sha256', 'create-agent'));
+    $kept = json_decode(new Encrypter(hash_hmac('sha256', $this->token->accessToken->token, config('app.key'), true), config('app.cipher'))->decryptString($stored), true);
+
+    expect(array_keys($kept))->toBe(['fingerprint'])
+        ->and($this->user->tokens()->where('name', 'agent')->count())->toBe(1);
 });
 
 test('browsers can tell a replayed response', function (): void {
@@ -140,14 +167,14 @@ test('a failed request is not kept, so it can be retried for real', function ():
 });
 
 test('the kept response is encrypted with a key only its token yields', function (): void {
-    $token = $this->withToken($this->token->plainTextToken)
-        ->withHeader('Idempotency-Key', 'create-agent')
-        ->postJson('/api/v1/user/tokens', $this->body)
-        ->json('token');
+    $this->withToken($this->token->plainTextToken)
+        ->withHeader('Idempotency-Key', 'rename')
+        ->patchJson('/api/v1/user', ['name' => 'Taylor Otwell', 'email' => $this->user->email])
+        ->assertOk();
 
-    $stored = Cache::get('idempotency:'.$this->token->accessToken->id.':'.hash('sha256', 'create-agent'));
+    $stored = Cache::get('idempotency:'.$this->token->accessToken->id.':'.hash('sha256', 'rename'));
 
-    expect($stored)->toBeString()->not->toContain($token)
+    expect($stored)->toBeString()->not->toContain('Taylor Otwell')
         ->and(fn () => Crypt::decryptString($stored))->toThrow(DecryptException::class);
 });
 

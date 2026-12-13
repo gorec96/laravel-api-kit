@@ -18,6 +18,12 @@ use LogicException;
 final class CreateTwoFactorConfirmationRequest extends FormRequest
 {
     /**
+     * The secret the code was checked against, kept so that the one saved is
+     * that very secret even if a new setup replaces the pending one meanwhile.
+     */
+    private ?string $confirmedSecret = null;
+
+    /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(#[CurrentUser] User $user): Response
@@ -57,6 +63,8 @@ final class CreateTwoFactorConfirmationRequest extends FormRequest
                 $validator->errors()->add('code', 'Two-factor authentication is not being set up, or the setup expired: start again.');
             } elseif (! $twoFactorCodes->verify($user, $secret, $this->string('code')->toString())) {
                 $validator->errors()->add('code', 'The two-factor authentication code is invalid.');
+            } else {
+                $this->confirmedSecret = $secret;
             }
         }];
     }
@@ -64,8 +72,8 @@ final class CreateTwoFactorConfirmationRequest extends FormRequest
     /**
      * Get the secret the code confirmed.
      */
-    public function secret(User $user): string
+    public function secret(): string
     {
-        return $user->pendingTwoFactorSecret() ?? throw new LogicException('The secret is confirmed before it is read.');
+        return $this->confirmedSecret ?? throw new LogicException('The secret is confirmed before it is read.');
     }
 }

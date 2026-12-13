@@ -28,6 +28,6 @@ final class RecoveryCodeController extends Controller
 
         $user->notify(new SecurityAlert(SecurityEvent::RecoveryCodesCreated));
 
-        return response()->json(['recovery_codes' => $codes], 201);
+        return response()->json(['recovery_codes' => $codes], 201, ['Cache-Control' => 'no-store']);
     }
 }
