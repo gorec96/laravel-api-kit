@@ -31,6 +31,6 @@ final class RegisteredUserController extends Controller
 
         return response()->json([
             'token' => $createToken->handle($user, $request->string('device_name')->toString()),
-        ], 201);
+        ], 201, ['Cache-Control' => 'no-store']);
     }
 }

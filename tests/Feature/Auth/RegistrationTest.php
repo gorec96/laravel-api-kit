@@ -17,7 +17,7 @@ test('new users can register and receive a token', function (): void {
         'device_name' => 'iPhone',
     ]);
 
-    $response->assertCreated()->assertJsonStructure(['token']);
+    $response->assertCreated()->assertJsonStructure(['token'])->assertHeader('Cache-Control', 'no-store, private');
 
     $user = User::firstWhere('email', 'taylor@laravel.com');
 

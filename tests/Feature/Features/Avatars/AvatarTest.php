@@ -216,3 +216,26 @@ test('an upload waits for the one already changing the avatar, and leaves nothin
 
     expect(Storage::disk('local')->allFiles())->toBe([$first]);
 });
+
+test('an account whose deletion fails keeps its avatar and the file', function (): void {
+    Sanctum::actingAs($this->user, ['*']);
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertNoContent();
+
+    User::deleting(fn (): never => throw new RuntimeException('The database is unavailable.'));
+
+    $this->deleteJson('/api/v1/user', ['password' => 'password'])->assertInternalServerError();
+
+    expect(Storage::disk('local')->allFiles())->toBe([Avatar::query()->sole()->path]);
+});
+
+test('deleting the account is not held up by an upload that does not let go', function (): void {
+    Sanctum::actingAs($this->user, ['*']);
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertNoContent();
+
+    Cache::lock("avatar:{$this->user->id}", 10)->get();
+    Sleep::fake(syncWithCarbon: true);
+
+    $this->deleteJson('/api/v1/user', ['password' => 'password'])->assertNoContent();
+
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+});

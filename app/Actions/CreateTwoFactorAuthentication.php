@@ -21,8 +21,8 @@ final readonly class CreateTwoFactorAuthentication
 
     /**
      * Turn two-factor authentication on with the confirmed secret, revoke every
-     * token but the one given, since one may come from a stolen password alone,
-     * and return the new recovery codes.
+     * token but the one given and cancel a pending email change, since either
+     * may come from a stolen password alone, and return the new recovery codes.
      *
      * @return list<string>
      */
@@ -46,6 +46,9 @@ final readonly class CreateTwoFactorAuthentication
         });
 
         Cache::forget($user->pendingTwoFactorSecretCacheKey());
+
+        // Its confirmation link needs no token, so it would outlive the revoked ones...
+        Cache::forget($user->pendingEmailCacheKey());
 
         $user->notify(new SecurityAlert(SecurityEvent::TwoFactorEnabled));
 
