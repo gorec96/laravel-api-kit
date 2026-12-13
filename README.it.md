@@ -196,7 +196,7 @@ Le ability che un token può ricevere sono i case di `App\Enums\TokenAbility`. A
 
 ### Retry idempotenti
 
-Un client che ripete una `POST` o una `PATCH` dopo un timeout può inviare un header `Idempotency-Key`, una stringa qualsiasi fino a 255 caratteri (va bene un UUID). La prima richiesta con una chiave viene eseguita; un retry con la stessa chiave e lo stesso body riceve la risposta salvata, con l'header `Idempotent-Replayed: true` esposto tramite CORS, invece di creare un secondo token o un secondo upload.
+Un client che dopo un timeout ripete una richiesta che modifica qualcosa, con qualsiasi metodo tranne `GET`, `HEAD` e `OPTIONS`, può inviare un header `Idempotency-Key`, una stringa qualsiasi fino a 255 caratteri (va bene un UUID). La prima richiesta con una chiave viene eseguita; un retry con la stessa chiave e lo stesso body riceve la risposta salvata, con l'header `Idempotent-Replayed: true` esposto tramite CORS, invece di creare un secondo token o un secondo upload. Anche una `PUT` o una `DELETE` che lasciano lo stesso stato risponderebbero in modo diverso la seconda volta: un cambio password ripetuto dopo il successo riceverebbe un `422` per la vecchia password attuale, un token già revocato un `404`.
 
 - Le chiavi appartengono al token che le ha inviate: un altro token, anche dello stesso utente, non riceve mai la risposta.
 - La stessa chiave con un body diverso risponde `422`, e un retry mentre la prima richiesta è ancora in corso risponde `409`.
@@ -345,7 +345,7 @@ Queste sono le funzionalità risultate essenziali confrontando gli starter kit u
 | Default sicuri | Model strict, eager loading automatico, date immutabili, niente comandi distruttivi in produzione, password robuste, nessuna chiamata HTTP non prevista nei test |
 | Lingue delle email | Inglese e italiano, scelte per utente tramite `HasLocalePreference` |
 | Tracciamento delle richieste | Header `Request-Id`, lo stesso ID nei log e nei job in coda |
-| Retry sicuri | Header `Idempotency-Key` su `POST` e `PATCH`, con la risposta ripetuta solo al token che l'ha inviato |
+| Retry sicuri | Header `Idempotency-Key` su tutti i metodi tranne `GET`, `HEAD` e `OPTIONS`, con la risposta ripetuta solo al token che l'ha inviato |
 | Avvisi di sicurezza | Email per accessi, nuovi token, cambi di password e di email |
 | Health check | `/up` |
 | Test | Feature test con Pest per ogni endpoint |

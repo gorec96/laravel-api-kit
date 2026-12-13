@@ -22,8 +22,11 @@ final class ReplayIdempotentRequests
     private const int TTL = 60 * 60 * 24;
 
     /**
-     * Answer a retried POST or PATCH that carries the same Idempotency-Key with
-     * the response of the first attempt, instead of running it again. Keys
+     * Answer a retried request that changes something (any method but GET,
+     * HEAD and OPTIONS) and carries the same Idempotency-Key with the response
+     * of the first attempt, instead of running it again. Even a PUT or DELETE
+     * that leaves the same state answers differently the second time, such as
+     * a 422 for a password already changed or a 404 for a revoked token. Keys
      * belong to the token that sent them, so a response, which may hold a new
      * plain text token, is only ever replayed to that token, and is kept
      * encrypted with a key only that token yields. Guests have no token:
@@ -37,7 +40,7 @@ final class ReplayIdempotentRequests
         $user = $request->user('sanctum');
         $token = $user instanceof User ? $user->currentAccessToken() : null;
 
-        if ($key === null || ! $request->isMethod('POST') && ! $request->isMethod('PATCH') || ! $token instanceof PersonalAccessToken) {
+        if ($key === null || in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true) || ! $token instanceof PersonalAccessToken) {
             return $next($request);
         }
 
