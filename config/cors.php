@@ -27,7 +27,7 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => ['Request-Id'],
+    'exposed_headers' => ['Request-Id', 'Idempotent-Replayed'],
 
     'max_age' => 0,
 

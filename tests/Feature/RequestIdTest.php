@@ -13,6 +13,7 @@ test('every response carries the id that the logs and queued jobs carry', functi
 });
 
 test('browsers can read the request id', function (): void {
-    $this->getJson('/api/v1/user', ['Origin' => 'http://localhost:3000'])
-        ->assertHeader('Access-Control-Expose-Headers', 'Request-Id');
+    $exposed = $this->getJson('/api/v1/user', ['Origin' => 'http://localhost:3000'])->headers->get('Access-Control-Expose-Headers');
+
+    expect(explode(', ', (string) $exposed))->toContain('Request-Id');
 });
