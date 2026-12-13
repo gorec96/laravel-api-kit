@@ -181,6 +181,15 @@ curl -X POST http://localhost:8000/api/v1/user/tokens \
 
 The abilities a token may be granted are the cases of `App\Enums\TokenAbility`. Add yours there and protect the routes with Sanctum's `abilities` and `ability` middleware, or check `$user->tokenCan()` in your form requests. Managing the account and its tokens always needs a full token, so a limited token can never grant itself more. With the `Mcp` feature, MCP tools follow the same rule through `shouldRegister`: an agent only sees the tools its token allows.
 
+### Idempotent retries
+
+A client that retries a `POST` or `PATCH` after a timeout can send an `Idempotency-Key` header, any string up to 255 characters (a UUID works). The first request with a key runs; a retry with the same key and the same body gets the stored response back with an `Idempotent-Replayed: true` header, exposed through CORS, instead of creating a second token or a second upload.
+
+- Keys belong to the token that sent them: another token, even one of the same user, never gets the response.
+- The same key with a different body answers `422`, and a retry while the first request is still running answers `409`.
+- Only successful responses are kept, for 24 hours, encrypted with a key derived from the token: once it is revoked, they can no longer be read. A failed request is retried for real.
+- Guests have no token, so `/register`, `/login` and the password reset always run.
+
 ### Emailed links
 
 Links in emails point at your frontend, which completes the flow by calling the API:
@@ -319,6 +328,7 @@ These are the features that showed up as essential across the official Laravel s
 | Secure defaults | Strict models, automatic eager loading, immutable dates, no destructive commands in production, strong passwords, no stray HTTP calls in tests |
 | Email languages | English and Italian, chosen per user through `HasLocalePreference` |
 | Request tracing | `Request-Id` header, the same ID in logs and queued jobs |
+| Safe retries | `Idempotency-Key` header on `POST` and `PATCH`, replayed only to the token that sent it |
 | Health check | `/up` |
 | Tests | Pest feature tests for every endpoint |
 | Code quality | Rector, Pint, Larastan and CI |

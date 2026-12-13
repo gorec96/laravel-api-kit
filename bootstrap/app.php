@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\ReplayIdempotentRequests;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend([AssignRequestId::class, PrefersJsonResponses::class]);
 
         $middleware->throttleApi();
+
+        $middleware->api(append: [ReplayIdempotentRequests::class]);
 
         $middleware->alias([
             'abilities' => CheckAbilities::class,

@@ -181,6 +181,15 @@ curl -X POST http://localhost:8000/api/v1/user/tokens \
 
 Le ability che un token può ricevere sono i case di `App\Enums\TokenAbility`. Aggiungi lì le tue e proteggi le rotte con i middleware `abilities` e `ability` di Sanctum, oppure controlla `$user->tokenCan()` nelle form request. Gestire l'account e i suoi token richiede sempre un token completo, così un token limitato non può mai darsi più permessi. Con la feature `Mcp`, i tool MCP seguono la stessa regola tramite `shouldRegister`: un agente vede solo i tool che il suo token consente.
 
+### Retry idempotenti
+
+Un client che ripete una `POST` o una `PATCH` dopo un timeout può inviare un header `Idempotency-Key`, una stringa qualsiasi fino a 255 caratteri (va bene un UUID). La prima richiesta con una chiave viene eseguita; un retry con la stessa chiave e lo stesso body riceve la risposta salvata, con l'header `Idempotent-Replayed: true` esposto tramite CORS, invece di creare un secondo token o un secondo upload.
+
+- Le chiavi appartengono al token che le ha inviate: un altro token, anche dello stesso utente, non riceve mai la risposta.
+- La stessa chiave con un body diverso risponde `422`, e un retry mentre la prima richiesta è ancora in corso risponde `409`.
+- Si tengono solo le risposte andate a buon fine, per 24 ore, cifrate con una chiave derivata dal token: una volta revocato, non si possono più leggere. Una richiesta fallita viene ripetuta davvero.
+- Gli ospiti non hanno un token, quindi `/register`, `/login` e il reset della password vengono sempre eseguiti.
+
 ### Link nelle email
 
 I link nelle email puntano al tuo frontend, che completa il flusso chiamando l'API:
@@ -319,6 +328,7 @@ Queste sono le funzionalità risultate essenziali confrontando gli starter kit u
 | Default sicuri | Model strict, eager loading automatico, date immutabili, niente comandi distruttivi in produzione, password robuste, nessuna chiamata HTTP non prevista nei test |
 | Lingue delle email | Inglese e italiano, scelte per utente tramite `HasLocalePreference` |
 | Tracciamento delle richieste | Header `Request-Id`, lo stesso ID nei log e nei job in coda |
+| Retry sicuri | Header `Idempotency-Key` su `POST` e `PATCH`, con la risposta ripetuta solo al token che l'ha inviato |
 | Health check | `/up` |
 | Test | Feature test con Pest per ogni endpoint |
 | Qualità del codice | Rector, Pint, Larastan e CI |
