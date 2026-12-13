@@ -30,6 +30,7 @@ Assume the database has already been leaked. Every column, row, cache entry, log
 #### Never store secrets
 
 - Never persist plain text tokens, secrets, passwords, private keys, OAuth tokens, API keys, or raw signatures. Sanctum and the password broker store only hashes, and a new API token is shown once, in the response that creates it.
+- The one secret stored in a way that can be read back is the confirmed TOTP secret of two-factor authentication (`users.two_factor_secret`), because codes are computed from it. It uses the `encrypted` cast, is hidden, has no plain duplicate, and is erased when two-factor authentication is turned off or the account is deleted. Recovery codes are stored only as hashes.
 - Credentials the app needs come from the environment through `config/`, never from a table, a seeder, a test fixture, or a committed file.
 - A short-lived secret that must be held between requests goes in the cache, encrypted with `Crypt::encryptString()`, with a TTL shorter than its lifetime. Never in the database, never unencrypted.
 - Never log or report a secret, a request body, an email address, or a full request. Log identifiers (user id, token id, request id, status code) and nothing else.

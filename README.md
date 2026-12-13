@@ -165,6 +165,10 @@ All endpoints are prefixed with `/api/v1`.
 | `GET` | `/user/tokens` | Full token | List the user's tokens, paginated |
 | `POST` | `/user/tokens` | Full token | Create a token limited to some abilities |
 | `DELETE` | `/user/tokens/{token}` | Full token | Revoke one token |
+| `POST` | `/user/two-factor` | Full token | Start setting up two-factor authentication (requires `password`) |
+| `POST` | `/user/two-factor/confirmation` | Full token | Turn it on with a `code` from the app, and get the recovery codes |
+| `POST` | `/user/two-factor/recovery-codes` | Full token | Replace the recovery codes (requires `password`, and `code` or `recovery_code`) |
+| `DELETE` | `/user/two-factor` | Full token | Turn it off (requires `password`, and `code` or `recovery_code`) |
 
 Plus `GET /up` for health checks, and `/mcp` for AI agents with the `Mcp` feature.
 
@@ -194,6 +198,20 @@ curl -X POST http://localhost:8000/api/v1/user/tokens \
 
 The abilities a token may be granted are the cases of `App\Enums\TokenAbility`. Add yours there and protect the routes with Sanctum's `abilities` and `ability` middleware, or check `$user->tokenCan()` in your form requests. Managing the account and its tokens always needs a full token, so a limited token can never grant itself more. With the `Mcp` feature, MCP tools follow the same rule through `shouldRegister`: an agent only sees the tools its token allows.
 
+### Two-factor authentication
+
+Users can protect their account with a code from an authenticator app (TOTP, RFC 6238), computed with [`pragmarx/google2fa`](https://github.com/antonioribeiro/google2fa):
+
+1. `POST /user/two-factor` with the `password` returns a `secret` and an `otpauth_url`, which the frontend shows as a QR code. The secret waits, encrypted in the cache, for 15 minutes.
+2. `POST /user/two-factor/confirmation` with a `code` from the app turns it on, revokes every other token and returns 8 recovery codes. They are shown only here and stored only as hashes.
+3. From then on `/login` also needs a `code`, or a `recovery_code`, which works once. Without one it answers `422` on `code`, and only after the password is right, so a wrong password answers the same either way. Codes from one step before or after are accepted for a clock a little off, each code works only once, and failed codes are limited to 5 a minute per account, from every address together.
+
+Turning it off and replacing the recovery codes need the `password` and a `code` or `recovery_code`, so a stolen password and token are not enough. The secret is the one stored in a way that can be read back, since codes are computed from it: it uses the `encrypted` cast, is hidden, and is erased when two-factor authentication is turned off or the account is deleted. A user who lost both the app and the recovery codes can be reset from `php artisan tinker`, after checking who they are:
+
+```php
+resolve(DeleteTwoFactorAuthentication::class)->handle(User::firstWhere('email', 'you@example.com'));
+```
+
 ### Idempotent retries
 
 A client that retries a request that changes something, with any method but `GET`, `HEAD` and `OPTIONS`, after a timeout can send an `Idempotency-Key` header, any string up to 255 characters (a UUID works). The first request with a key runs; a retry with the same key and the same body gets the stored response back with an `Idempotent-Replayed: true` header, exposed through CORS, instead of creating a second token or a second upload. Even a `PUT` or `DELETE` that leaves the same state would answer differently the second time: a password change retried after it succeeded would get a `422` for the old current password, a revoked token a `404`.
@@ -217,7 +235,7 @@ Unverified users can use every endpoint. Add the `verified` middleware to the ro
 
 ### Security alerts
 
-Users get an email, in their language, whenever someone signs in, creates an API token, changes or resets the password, or asks to change the email address. The last one goes to the current address, even once the change went through, and is sent whether or not another account uses the new one. Changing or resetting the password also cancels a pending email change, so the advice the emails give, resetting the password, really stops a change someone else started. The emails say what happened and how to react, never which device or token, since their names are chosen by the client. The events are the cases of `App\Enums\SecurityEvent`, sent with the `App\Notifications\SecurityAlert` notification.
+Users get an email, in their language, whenever someone signs in, creates an API token, changes or resets the password, asks to change the email address, turns two-factor authentication on or off, or replaces the recovery codes. The email change alert goes to the current address, even once the change went through, and is sent whether or not another account uses the new one. Changing or resetting the password also cancels a pending email change, so the advice the emails give, resetting the password, really stops a change someone else started. The emails say what happened and how to react, never which device or token, since their names are chosen by the client. The events are the cases of `App\Enums\SecurityEvent`, sent with the `App\Notifications\SecurityAlert` notification.
 
 ### Responses
 
@@ -346,7 +364,8 @@ These are the features that showed up as essential across the official Laravel s
 | Email languages | English and Italian, chosen per user through `HasLocalePreference` |
 | Request tracing | `Request-Id` header, the same ID in logs and queued jobs |
 | Safe retries | `Idempotency-Key` header on every method but `GET`, `HEAD` and `OPTIONS`, replayed only to the token that sent it |
-| Security alerts | Emails for sign-ins, new tokens, password and email changes |
+| Security alerts | Emails for sign-ins, new tokens, password, email and two-factor changes |
+| Two-factor authentication | TOTP with the code sent to `/login`, recovery codes stored as hashes |
 | Health check | `/up` |
 | Tests | Pest feature tests for every endpoint |
 | Code quality | Rector, Pint, Larastan and CI |
@@ -366,7 +385,7 @@ These are the features that showed up as essential across the official Laravel s
 Each of these is a good idea for some APIs and dead weight for others, so they're left for you to add:
 
 - **OAuth 2.1 (Laravel Passport)**: needed for third-party apps and for MCP clients that only speak OAuth. The authorization flow needs a browser login and a consent page, so it brings web routes and views into the app. Following the [Laravel MCP docs](https://laravel.com/docs/mcp#authentication), the kit stays on Sanctum until you need it. To add it: install [Passport](https://laravel.com/docs/passport#installation), publish the consent view with `php artisan vendor:publish --tag=mcp-views`, register it with `Passport::authorizationView()`, add a login page, then call `Mcp::oauthRoutes()` and protect the server with `auth:api` in `routes/ai.php`.
-- **Two-factor authentication and passkeys**: provided by Laravel Fortify in the official starter kits.
+- **Passkeys**: Laravel's first-party [`laravel/passkeys`](https://github.com/laravel/passkeys-server) package handles WebAuthn, but signs users in with a session. An API needs it to issue a Sanctum token after the passkey is verified instead, and its relying party is the frontend's domain.
 - **Filtering and sorting**: [Spatie Query Builder](https://spatie.be/docs/laravel-query-builder) pairs well with JSON:API resources.
 - **Monitoring**: Laravel Nightwatch, Pulse or Telescope.
 - **Social login**: Laravel Socialite.

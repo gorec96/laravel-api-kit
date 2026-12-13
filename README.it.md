@@ -165,6 +165,10 @@ Tutti gli endpoint hanno il prefisso `/api/v1`.
 | `GET` | `/user/tokens` | Token completo | Elenca i token dell'utente, paginati |
 | `POST` | `/user/tokens` | Token completo | Crea un token limitato ad alcune ability |
 | `DELETE` | `/user/tokens/{token}` | Token completo | Revoca un token |
+| `POST` | `/user/two-factor` | Token completo | Inizia a configurare l'autenticazione a due fattori (richiede `password`) |
+| `POST` | `/user/two-factor/confirmation` | Token completo | La attiva con un `code` dall'app, e restituisce i codici di recupero |
+| `POST` | `/user/two-factor/recovery-codes` | Token completo | Sostituisce i codici di recupero (richiede `password`, e `code` o `recovery_code`) |
+| `DELETE` | `/user/two-factor` | Token completo | La disattiva (richiede `password`, e `code` o `recovery_code`) |
 
 In più `GET /up` per gli health check, e `/mcp` per gli agenti AI con la feature `Mcp`.
 
@@ -194,6 +198,20 @@ curl -X POST http://localhost:8000/api/v1/user/tokens \
 
 Le ability che un token può ricevere sono i case di `App\Enums\TokenAbility`. Aggiungi lì le tue e proteggi le rotte con i middleware `abilities` e `ability` di Sanctum, oppure controlla `$user->tokenCan()` nelle form request. Gestire l'account e i suoi token richiede sempre un token completo, così un token limitato non può mai darsi più permessi. Con la feature `Mcp`, i tool MCP seguono la stessa regola tramite `shouldRegister`: un agente vede solo i tool che il suo token consente.
 
+### Autenticazione a due fattori
+
+Gli utenti possono proteggere l'account con un codice da un'app di autenticazione (TOTP, RFC 6238), calcolato con [`pragmarx/google2fa`](https://github.com/antonioribeiro/google2fa):
+
+1. `POST /user/two-factor` con la `password` restituisce un `secret` e un `otpauth_url`, che il frontend mostra come QR code. Il segreto resta in attesa, cifrato in cache, per 15 minuti.
+2. `POST /user/two-factor/confirmation` con un `code` dall'app la attiva, revoca tutti gli altri token e restituisce 8 codici di recupero. Vengono mostrati solo qui e salvati solo come hash.
+3. Da quel momento `/login` richiede anche un `code`, oppure un `recovery_code`, che funziona una volta sola. Senza, risponde `422` su `code`, e solo dopo che la password è giusta, così una password sbagliata risponde allo stesso modo in entrambi i casi. Per un orologio un po' sfasato si accettano i codici di un intervallo prima o dopo, ogni codice funziona una volta sola, e i codici sbagliati sono limitati a 5 al minuto per account, da tutti gli indirizzi insieme.
+
+Per disattivarla e per sostituire i codici di recupero servono la `password` e un `code` o un `recovery_code`, così una password e un token rubati non bastano. Il segreto è l'unico salvato in modo da poterlo rileggere, perché i codici si calcolano da lì: usa il cast `encrypted`, è nascosto e viene cancellato quando si disattiva l'autenticazione a due fattori o si elimina l'account. Un utente che ha perso sia l'app sia i codici di recupero si può sbloccare da `php artisan tinker`, dopo aver verificato chi è:
+
+```php
+resolve(DeleteTwoFactorAuthentication::class)->handle(User::firstWhere('email', 'you@example.com'));
+```
+
 ### Retry idempotenti
 
 Un client che dopo un timeout ripete una richiesta che modifica qualcosa, con qualsiasi metodo tranne `GET`, `HEAD` e `OPTIONS`, può inviare un header `Idempotency-Key`, una stringa qualsiasi fino a 255 caratteri (va bene un UUID). La prima richiesta con una chiave viene eseguita; un retry con la stessa chiave e lo stesso body riceve la risposta salvata, con l'header `Idempotent-Replayed: true` esposto tramite CORS, invece di creare un secondo token o un secondo upload. Anche una `PUT` o una `DELETE` che lasciano lo stesso stato risponderebbero in modo diverso la seconda volta: un cambio password ripetuto dopo il successo riceverebbe un `422` per la vecchia password attuale, un token già revocato un `404`.
@@ -217,7 +235,7 @@ Gli utenti non verificati possono usare ogni endpoint. Aggiungi il middleware `v
 
 ### Avvisi di sicurezza
 
-Gli utenti ricevono un'email, nella loro lingua, ogni volta che qualcuno accede, crea un token API, cambia o reimposta la password, o chiede di cambiare l'indirizzo email. L'ultima va all'indirizzo attuale, anche se nel frattempo il cambio è andato a buon fine, e parte sia che un altro account usi il nuovo indirizzo sia che no. Cambiare o reimpostare la password annulla anche un cambio email in sospeso, così il consiglio delle email, reimpostare la password, ferma davvero un cambio avviato da qualcun altro. Le email dicono cosa è successo e come reagire, mai quale dispositivo o token, perché i loro nomi li sceglie il client. Gli eventi sono i case di `App\Enums\SecurityEvent`, inviati con la notifica `App\Notifications\SecurityAlert`.
+Gli utenti ricevono un'email, nella loro lingua, ogni volta che qualcuno accede, crea un token API, cambia o reimposta la password, chiede di cambiare l'indirizzo email, attiva o disattiva l'autenticazione a due fattori, o sostituisce i codici di recupero. L'avviso di cambio email va all'indirizzo attuale, anche se nel frattempo il cambio è andato a buon fine, e parte sia che un altro account usi il nuovo indirizzo sia che no. Cambiare o reimpostare la password annulla anche un cambio email in sospeso, così il consiglio delle email, reimpostare la password, ferma davvero un cambio avviato da qualcun altro. Le email dicono cosa è successo e come reagire, mai quale dispositivo o token, perché i loro nomi li sceglie il client. Gli eventi sono i case di `App\Enums\SecurityEvent`, inviati con la notifica `App\Notifications\SecurityAlert`.
 
 ### Risposte
 
@@ -346,7 +364,8 @@ Queste sono le funzionalità risultate essenziali confrontando gli starter kit u
 | Lingue delle email | Inglese e italiano, scelte per utente tramite `HasLocalePreference` |
 | Tracciamento delle richieste | Header `Request-Id`, lo stesso ID nei log e nei job in coda |
 | Retry sicuri | Header `Idempotency-Key` su tutti i metodi tranne `GET`, `HEAD` e `OPTIONS`, con la risposta ripetuta solo al token che l'ha inviato |
-| Avvisi di sicurezza | Email per accessi, nuovi token, cambi di password e di email |
+| Avvisi di sicurezza | Email per accessi, nuovi token, cambi di password, di email e della 2FA |
+| Autenticazione a due fattori | TOTP con il codice inviato a `/login`, codici di recupero salvati come hash |
 | Health check | `/up` |
 | Test | Feature test con Pest per ogni endpoint |
 | Qualità del codice | Rector, Pint, Larastan e CI |
@@ -366,7 +385,7 @@ Queste sono le funzionalità risultate essenziali confrontando gli starter kit u
 Ognuna di queste è una buona idea per alcune API e peso morto per altre, quindi sono lasciate a te:
 
 - **OAuth 2.1 (Laravel Passport)**: serve per le app di terze parti e per i client MCP che parlano solo OAuth. Il flusso di autorizzazione richiede un login nel browser e una pagina di consenso, quindi porta rotte web e view nell'app. Seguendo la [documentazione di Laravel MCP](https://laravel.com/docs/mcp#authentication), il kit resta su Sanctum finché non serve. Per aggiungerlo: installa [Passport](https://laravel.com/docs/passport#installation), pubblica la view di consenso con `php artisan vendor:publish --tag=mcp-views`, registrala con `Passport::authorizationView()`, aggiungi una pagina di login, poi chiama `Mcp::oauthRoutes()` e proteggi il server con `auth:api` in `routes/ai.php`.
-- **Autenticazione a due fattori e passkey**: le fornisce Laravel Fortify negli starter kit ufficiali.
+- **Passkey**: il pacchetto ufficiale [`laravel/passkeys`](https://github.com/laravel/passkeys-server) gestisce WebAuthn, ma fa accedere gli utenti con una sessione. Un'API deve invece emettere un token Sanctum dopo aver verificato la passkey, e il relying party è il dominio del frontend.
 - **Filtri e ordinamento**: [Spatie Query Builder](https://spatie.be/docs/laravel-query-builder) si abbina bene alle JSON:API resource.
 - **Monitoraggio**: Laravel Nightwatch, Pulse o Telescope.
 - **Login social**: Laravel Socialite.
