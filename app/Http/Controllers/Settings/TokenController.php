@@ -41,7 +41,7 @@ final class TokenController extends Controller
 
         $user->notify(new SecurityAlert(SecurityEvent::TokenCreated));
 
-        return response()->json(['token' => $token], 201);
+        return response()->json(['token' => $token], 201, ['Cache-Control' => 'no-store']);
     }
 
     /**

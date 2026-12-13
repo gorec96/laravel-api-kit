@@ -141,7 +141,7 @@ The `Ai` feature installs and configures the [Laravel AI SDK](https://laravel.co
 | `POST` | `/user/avatar` | Upload a JPEG, PNG or WebP picture as `avatar`, in multipart form data |
 | `DELETE` | `/user/avatar` | Delete the avatar |
 
-Downloading needs `profile:read`, changing the avatar a full token. The feature is the reference for uploads, handled as [`.ai/guidelines/data.blade.php`](.ai/guidelines/data.blade.php) asks: the picture is re-encoded with GD (turned upright, cropped to a square of at most 512 pixels, saved as WebP), so its original bytes, its EXIF metadata and its filename never reach storage. It is stored under a random name on the default disk, which must be private, and only its owner can download it. Size (5 MB) and dimensions (4096 pixels) are checked before the picture is ever decoded. Deleting the account deletes the picture and its file.
+Downloading needs `profile:read`, changing the avatar a full token. The feature is the reference for uploads, handled as [`.ai/guidelines/data.blade.php`](.ai/guidelines/data.blade.php) asks: the picture is re-encoded with GD (turned upright, cropped to a square of at most 512 pixels, saved as WebP), so its original bytes, its EXIF metadata and its filename never reach storage. It is stored under a random name on the private `local` disk, whatever the default disk is, and only its owner can download it. Size (5 MB) and dimensions (4096 pixels) are checked before the picture is ever decoded. Deleting the account deletes the picture and its file.
 
 The `local` disk does not serve files from `/storage` URLs (`serve` is off in `config/filesystems.php`), so an endpoint that checks who asks is the only way to a file. The feature needs PHP's `gd` extension with WebP support, and `exif` to turn photos upright.
 
@@ -214,10 +214,11 @@ resolve(DeleteTwoFactorAuthentication::class)->handle(User::firstWhere('email', 
 
 ### Idempotent retries
 
-A client that retries a request that changes something, with any method but `GET`, `HEAD` and `OPTIONS`, after a timeout can send an `Idempotency-Key` header, any string up to 255 characters (a UUID works). The first request with a key runs; a retry with the same key and the same body gets the stored response back with an `Idempotent-Replayed: true` header, exposed through CORS, instead of creating a second token or a second upload. Even a `PUT` or `DELETE` that leaves the same state would answer differently the second time: a password change retried after it succeeded would get a `422` for the old current password, a revoked token a `404`.
+A client that retries a request that changes something, with any method but `GET`, `HEAD` and `OPTIONS`, after a timeout can send an `Idempotency-Key` header, any string up to 255 characters (a UUID works). The first request with a key runs; a retry with the same key and the same body gets the stored response back with an `Idempotent-Replayed: true` header, exposed through CORS, instead of creating a second upload or sending a second email. Even a `PUT` or `DELETE` that leaves the same state would answer differently the second time: a password change retried after it succeeded would get a `422` for the old current password, a revoked token a `404`.
 
 - Keys belong to the token that sent them: another token, even one of the same user, never gets the response.
 - The same key with a different body answers `422`, and a retry while the first request is still running answers `409`.
+- A response that holds a secret (a new API token, a TOTP secret, recovery codes) is marked `Cache-Control: no-store` and never kept: a retry answers `409` with `Idempotent-Replayed: true`, and creates nothing again. A client that lost such a response lists its tokens or replaces its recovery codes.
 - Only successful responses are kept, for 24 hours, encrypted with a key derived from the token: once it is revoked, they can no longer be read. A failed request is retried for real.
 - Guests have no token, so `/register`, `/login` and the password reset always run.
 
@@ -235,7 +236,7 @@ Unverified users can use every endpoint. Add the `verified` middleware to the ro
 
 ### Security alerts
 
-Users get an email, in their language, whenever someone signs in, creates an API token, changes or resets the password, asks to change the email address, turns two-factor authentication on or off, or replaces the recovery codes. The email change alert goes to the current address, even once the change went through, and is sent whether or not another account uses the new one. Changing or resetting the password also cancels a pending email change, so the advice the emails give, resetting the password, really stops a change someone else started. The emails say what happened and how to react, never which device or token, since their names are chosen by the client. The events are the cases of `App\Enums\SecurityEvent`, sent with the `App\Notifications\SecurityAlert` notification.
+Users get an email, in their language, whenever someone signs in, creates an API token, changes or resets the password, asks to change the email address, turns two-factor authentication on or off, or replaces the recovery codes. The email change alert goes to the current address, even once the change went through, and is sent whether or not another account uses the new one. Alerts go only to a verified address, so nobody can flood someone else's inbox by registering it and signing in again and again. Changing or resetting the password also cancels a pending email change, so the advice the emails give, resetting the password, really stops a change someone else started. The emails say what happened and how to react, never which device or token, since their names are chosen by the client. The events are the cases of `App\Enums\SecurityEvent`, sent with the `App\Notifications\SecurityAlert` notification.
 
 ### Responses
 

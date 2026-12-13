@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Enums\SecurityEvent;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,7 +15,8 @@ use Illuminate\Notifications\Notification;
 /**
  * Tells the owner of an account that something changed in it. It says only
  * what happened, never which device or token, whose names the client chose.
- * Encrypted on the queue, since it may carry the address it goes to.
+ * Encrypted on the queue, since it may carry the address it goes to. Sent
+ * only to a verified address.
  */
 final class SecurityAlert extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
@@ -36,6 +38,16 @@ final class SecurityAlert extends Notification implements ShouldBeEncrypted, Sho
     public function via(): array
     {
         return ['mail'];
+    }
+
+    /**
+     * Determine if the alert is sent: only to an address its owner proved is
+     * theirs, or anyone could register someone else's address and flood that
+     * inbox with alerts by signing in again and again.
+     */
+    public function shouldSend(object $notifiable): bool
+    {
+        return $notifiable instanceof MustVerifyEmail && $notifiable->hasVerifiedEmail();
     }
 
     /**

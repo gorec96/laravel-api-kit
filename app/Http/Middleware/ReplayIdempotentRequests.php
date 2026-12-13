@@ -27,10 +27,12 @@ final class ReplayIdempotentRequests
      * of the first attempt, instead of running it again. Even a PUT or DELETE
      * that leaves the same state answers differently the second time, such as
      * a 422 for a password already changed or a 404 for a revoked token. Keys
-     * belong to the token that sent them, so a response, which may hold a new
-     * plain text token, is only ever replayed to that token, and is kept
-     * encrypted with a key only that token yields. Guests have no token:
-     * their requests always run.
+     * belong to the token that sent them, so a response is only ever replayed
+     * to that token, and is kept encrypted with a key only that token yields.
+     * A response marked `Cache-Control: no-store` holds a secret (a new token,
+     * a TOTP secret, recovery codes), so only the fact that the request
+     * succeeded is kept: a retry is answered with a 409, never with the secret.
+     * Guests have no token: their requests always run.
      *
      * @param  Closure(Request): Response  $next
      */
@@ -73,12 +75,16 @@ final class ReplayIdempotentRequests
 
             // Only a completed request is kept: a failed one is retried for real...
             if ($response->isSuccessful() && ($content = $response->getContent()) !== false) {
-                Cache::put($cacheKey, $encrypter->encryptString((string) json_encode([
-                    'fingerprint' => $fingerprint,
-                    'status' => $response->getStatusCode(),
-                    'content_type' => $response->headers->get('Content-Type'),
-                    'content' => $content,
-                ])), self::TTL);
+                Cache::put($cacheKey, $encrypter->encryptString((string) json_encode(
+                    $response->headers->hasCacheControlDirective('no-store')
+                        ? ['fingerprint' => $fingerprint]
+                        : [
+                            'fingerprint' => $fingerprint,
+                            'status' => $response->getStatusCode(),
+                            'content_type' => $response->headers->get('Content-Type'),
+                            'content' => $content,
+                        ],
+                )), self::TTL);
             }
 
             return $response;
@@ -109,7 +115,8 @@ final class ReplayIdempotentRequests
     }
 
     /**
-     * Rebuild the stored response, unless the key was first used for another request.
+     * Rebuild the stored response, unless the key was first used for another
+     * request, or the response held a secret and was not kept.
      *
      * @param  array<mixed>  $original
      */
@@ -117,6 +124,10 @@ final class ReplayIdempotentRequests
     {
         if (! hash_equals(Arr::string($original, 'fingerprint'), $fingerprint)) {
             return response()->json(['message' => 'This Idempotency-Key was already used for a different request.'], 422);
+        }
+
+        if (! array_key_exists('content', $original)) {
+            return response()->json(['message' => 'This request already succeeded. Its response held a secret, which is never kept, so it can not be sent again.'], 409, ['Idempotent-Replayed' => 'true']);
         }
 
         $response = response(Arr::string($original, 'content'), Arr::integer($original, 'status'), ['Idempotent-Replayed' => 'true']);

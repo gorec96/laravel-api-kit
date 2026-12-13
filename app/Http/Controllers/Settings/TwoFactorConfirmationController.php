@@ -24,7 +24,7 @@ final class TwoFactorConfirmationController extends Controller
     public function store(CreateTwoFactorConfirmationRequest $request, #[CurrentUser] User $user, CreateTwoFactorAuthentication $action): JsonResponse
     {
         return response()->json([
-            'recovery_codes' => $action->handle($user, $request->secret($user), $user->currentAccessToken()),
-        ], 201);
+            'recovery_codes' => $action->handle($user, $request->secret(), $user->currentAccessToken()),
+        ], 201, ['Cache-Control' => 'no-store']);
     }
 }

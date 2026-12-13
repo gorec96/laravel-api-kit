@@ -33,7 +33,7 @@ final class TwoFactorController extends Controller
         return response()->json([
             'secret' => $secret,
             'otpauth_url' => $twoFactorCodes->url($user, $secret),
-        ], 201);
+        ], 201, ['Cache-Control' => 'no-store']);
     }
 
     /**

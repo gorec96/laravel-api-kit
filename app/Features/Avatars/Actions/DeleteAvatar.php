@@ -15,14 +15,17 @@ final readonly class DeleteAvatar
      */
     public function handle(User $user): void
     {
-        $avatar = Avatar::query()->whereBelongsTo($user)->first();
+        // An upload running meanwhile could otherwise point the row at a new file that this would leave behind...
+        $path = Avatar::lockFor($user)->block(5, function () use ($user): ?string {
+            $avatar = Avatar::query()->whereBelongsTo($user)->first();
 
-        if ($avatar === null) {
-            return;
+            $avatar?->delete();
+
+            return $avatar?->path;
+        });
+
+        if (is_string($path)) {
+            Storage::disk(Avatar::DISK)->delete($path);
         }
-
-        $avatar->delete();
-
-        Storage::delete($avatar->path);
     }
 }
