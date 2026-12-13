@@ -35,7 +35,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Files are only ever served by endpoints that check who asks, never from a /storage URL...
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

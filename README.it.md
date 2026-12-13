@@ -76,6 +76,7 @@ Per saltare le domande, indica cosa eliminare: `php artisan features:select --de
 | Feature | Cosa aggiunge |
 | --- | --- |
 | `Ai` | Il [Laravel AI SDK](https://laravel.com/docs/ai-sdk), configurato, con le tabelle per le conversazioni degli agenti |
+| `Avatars` | [Immagini del profilo](#avatars), ricodificate senza metadati e servite solo al proprietario |
 | `Mcp` | Un [server MCP](#server-mcp) su `/mcp`, così gli agenti AI usano l'API con i token dell'utente |
 | `Roles` | Ruoli e permessi, basati su [spatie/laravel-permission](https://spatie.be/docs/laravel-permission), con gli endpoint per gestirli |
 
@@ -131,6 +132,18 @@ php artisan mcp:inspector mcp
 ### AI SDK
 
 La feature `Ai` installa e configura il [Laravel AI SDK](https://laravel.com/docs/ai-sdk) (`config/ai.php`), così creare agenti, embedding o output strutturato è a un `php artisan make:agent` di distanza. Aggiungi la chiave di un provider in `.env` per iniziare.
+
+### Avatars
+
+| Metodo | URI | Descrizione |
+| --- | --- | --- |
+| `GET` | `/user/avatar` | Scarica l'avatar, un'immagine WebP quadrata |
+| `POST` | `/user/avatar` | Carica un'immagine JPEG, PNG o WebP come `avatar`, in multipart form data |
+| `DELETE` | `/user/avatar` | Elimina l'avatar |
+
+Per scaricarlo serve `profile:read`, per cambiarlo un token completo. La feature è il riferimento per gli upload, gestiti come chiede [`.ai/guidelines/data.blade.php`](.ai/guidelines/data.blade.php): l'immagine viene ricodificata con GD (raddrizzata, ritagliata in un quadrato di al massimo 512 pixel, salvata in WebP), così i byte originali, i metadati EXIF e il nome del file non arrivano mai allo storage. Viene salvata con un nome casuale sul disco di default, che deve essere privato, e solo il proprietario può scaricarla. Peso (5 MB) e dimensioni (4096 pixel) sono controllati prima ancora di decodificarla. Eliminare l'account elimina l'immagine e il suo file.
+
+Il disco `local` non serve file da URL `/storage` (`serve` è spento in `config/filesystems.php`), quindi l'unico modo per arrivare a un file è un endpoint che controlla chi lo chiede. La feature richiede l'estensione `gd` di PHP con il supporto WebP, ed `exif` per raddrizzare le foto.
 
 ## Endpoint
 
@@ -338,7 +351,7 @@ Queste sono le funzionalità risultate essenziali confrontando gli starter kit u
 | Test | Feature test con Pest per ogni endpoint |
 | Qualità del codice | Rector, Pint, Larastan e CI |
 | Strumenti AI | Boost e regole di progetto per gli agenti; server MCP e AI SDK come feature opzionali |
-| Feature opzionali | `app/Features`, tenute o eliminate con `features:select`: ruoli e permessi, AI SDK, server MCP |
+| Feature opzionali | `app/Features`, tenute o eliminate con `features:select`: ruoli e permessi, immagini del profilo, AI SDK, server MCP |
 | Documentazione API | Scramble, generata dal codice |
 
 ### Funzionalità di Laravel 13 usate
