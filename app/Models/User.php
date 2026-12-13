@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Http\Resources\UserResource;
 use App\Notifications\ResetPassword;
+use App\Notifications\SecurityAlert;
 use App\Notifications\VerifyEmail;
 use App\Notifications\VerifyNewEmail;
 use Database\Factories\UserFactory;
@@ -88,11 +89,16 @@ final class User extends Authenticatable implements HasLocalePreference, MustVer
     }
 
     /**
-     * Get the address mail notifications go to: the new one for its confirmation link.
+     * Get the address mail notifications go to: the new one for its confirmation link,
+     * and the one an alert was meant for, even if the address changed since.
      */
     public function routeNotificationForMail(?Notification $notification = null): string
     {
-        return $notification instanceof VerifyNewEmail ? $notification->email : $this->email;
+        return match (true) {
+            $notification instanceof VerifyNewEmail => $notification->email,
+            $notification instanceof SecurityAlert => $notification->email ?? $this->email,
+            default => $this->email,
+        };
     }
 
     /**

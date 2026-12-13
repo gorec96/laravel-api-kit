@@ -202,6 +202,10 @@ Emails are sent in the user's language: pass `locale` (`en` or `it`) to `/regist
 
 Unverified users can use every endpoint. Add the `verified` middleware to the routes that need a verified email: unverified users get a JSON `403`.
 
+### Security alerts
+
+Users get an email, in their language, whenever someone signs in, creates an API token, changes or resets the password, or asks to change the email address. The last one goes to the current address, even once the change went through, and is sent whether or not another account uses the new one. Changing or resetting the password also cancels a pending email change, so the advice the emails give, resetting the password, really stops a change someone else started. The emails say what happened and how to react, never which device or token, since their names are chosen by the client. The events are the cases of `App\Enums\SecurityEvent`, sent with the `App\Notifications\SecurityAlert` notification.
+
 ### Responses
 
 Models are returned as [JSON:API](https://jsonapi.org) documents with the `application/vnd.api+json` content type, using the JSON:API resources that ship with Laravel 13. Sparse fieldsets work out of the box, and `?include=` works as soon as a resource declares its `$relationships`:
@@ -329,6 +333,7 @@ These are the features that showed up as essential across the official Laravel s
 | Email languages | English and Italian, chosen per user through `HasLocalePreference` |
 | Request tracing | `Request-Id` header, the same ID in logs and queued jobs |
 | Safe retries | `Idempotency-Key` header on `POST` and `PATCH`, replayed only to the token that sent it |
+| Security alerts | Emails for sign-ins, new tokens, password and email changes |
 | Health check | `/up` |
 | Tests | Pest feature tests for every endpoint |
 | Code quality | Rector, Pint, Larastan and CI |

@@ -202,6 +202,10 @@ Le email sono inviate nella lingua dell'utente: passa `locale` (`en` o `it`) a `
 
 Gli utenti non verificati possono usare ogni endpoint. Aggiungi il middleware `verified` alle rotte che richiedono un'email verificata: gli utenti non verificati ricevono un `403` in JSON.
 
+### Avvisi di sicurezza
+
+Gli utenti ricevono un'email, nella loro lingua, ogni volta che qualcuno accede, crea un token API, cambia o reimposta la password, o chiede di cambiare l'indirizzo email. L'ultima va all'indirizzo attuale, anche se nel frattempo il cambio è andato a buon fine, e parte sia che un altro account usi il nuovo indirizzo sia che no. Cambiare o reimpostare la password annulla anche un cambio email in sospeso, così il consiglio delle email, reimpostare la password, ferma davvero un cambio avviato da qualcun altro. Le email dicono cosa è successo e come reagire, mai quale dispositivo o token, perché i loro nomi li sceglie il client. Gli eventi sono i case di `App\Enums\SecurityEvent`, inviati con la notifica `App\Notifications\SecurityAlert`.
+
 ### Risposte
 
 I model vengono restituiti come documenti [JSON:API](https://jsonapi.org) con content type `application/vnd.api+json`, usando le JSON:API resource incluse in Laravel 13. Gli sparse fieldset funzionano subito, e `?include=` funziona appena una resource dichiara le sue `$relationships`:
@@ -329,6 +333,7 @@ Queste sono le funzionalità risultate essenziali confrontando gli starter kit u
 | Lingue delle email | Inglese e italiano, scelte per utente tramite `HasLocalePreference` |
 | Tracciamento delle richieste | Header `Request-Id`, lo stesso ID nei log e nei job in coda |
 | Retry sicuri | Header `Idempotency-Key` su `POST` e `PATCH`, con la risposta ripetuta solo al token che l'ha inviato |
+| Avvisi di sicurezza | Email per accessi, nuovi token, cambi di password e di email |
 | Health check | `/up` |
 | Test | Feature test con Pest per ogni endpoint |
 | Qualità del codice | Rector, Pint, Larastan e CI |

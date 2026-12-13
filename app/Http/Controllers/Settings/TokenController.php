@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\CreateToken;
+use App\Enums\SecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\CreateTokenRequest;
 use App\Http\Resources\TokenResource;
 use App\Models\User;
+use App\Notifications\SecurityAlert;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -35,9 +37,11 @@ final class TokenController extends Controller
      */
     public function store(CreateTokenRequest $request, #[CurrentUser] User $user, CreateToken $action): JsonResponse
     {
-        return response()->json([
-            'token' => $action->handle($user, $request->string('name')->toString(), $request->array('abilities')),
-        ], 201);
+        $token = $action->handle($user, $request->string('name')->toString(), $request->array('abilities'));
+
+        $user->notify(new SecurityAlert(SecurityEvent::TokenCreated));
+
+        return response()->json(['token' => $token], 201);
     }
 
     /**
