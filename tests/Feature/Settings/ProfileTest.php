@@ -74,7 +74,8 @@ test('asking for an email of another account answers like asking for a free one'
 
     $taken = $this->patchJson('/api/v1/user', ['name' => 'New Name', 'email' => 'taken@example.com'])->assertOk();
 
-    Notification::assertNothingSent();
+    Notification::assertNotSentTo($user, VerifyNewEmail::class);
+    Notification::assertNothingSentTo($other);
 
     $free = $this->patchJson('/api/v1/user', ['name' => 'New Name', 'email' => 'new@example.com'])->assertOk();
 

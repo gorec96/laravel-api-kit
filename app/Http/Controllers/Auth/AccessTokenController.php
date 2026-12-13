@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\CreateToken;
+use App\Enums\SecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\CreateAccessTokenRequest;
 use App\Models\User;
+use App\Notifications\SecurityAlert;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
@@ -24,10 +26,11 @@ final class AccessTokenController extends Controller
     public function store(CreateAccessTokenRequest $request, CreateToken $action): JsonResponse
     {
         $user = $request->authenticate();
+        $token = $action->handle($user, $request->string('device_name')->toString());
 
-        return response()->json([
-            'token' => $action->handle($user, $request->string('device_name')->toString()),
-        ]);
+        $user->notify(new SecurityAlert(SecurityEvent::SignIn));
+
+        return response()->json(['token' => $token]);
     }
 
     /**

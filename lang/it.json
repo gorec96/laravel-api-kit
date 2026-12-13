@@ -12,5 +12,15 @@
     "Hello!": "Ciao!",
     "Regards,": "Saluti,",
     "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "Se non riesci a cliccare sul pulsante \":actionText\", copia e incolla l'URL qui sotto\nnel tuo browser:",
-    "All rights reserved.": "Tutti i diritti riservati."
+    "All rights reserved.": "Tutti i diritti riservati.",
+    "New sign-in to your account": "Nuovo accesso al tuo account",
+    "Someone just signed in to your account.": "Qualcuno ha appena effettuato l'accesso al tuo account.",
+    "A new API token was created": "È stato creato un nuovo token API",
+    "A new API token was just created for your account.": "È appena stato creato un nuovo token API per il tuo account.",
+    "Your password was changed": "La tua password è stata cambiata",
+    "The password of your account was just changed.": "La password del tuo account è appena stata cambiata.",
+    "A change of your email address was requested": "È stato chiesto di cambiare il tuo indirizzo email",
+    "Someone asked to change the email address of your account. It changes only once the new address is confirmed.": "Qualcuno ha chiesto di cambiare l'indirizzo email del tuo account. Cambierà solo quando il nuovo indirizzo sarà confermato.",
+    "If this was you, no further action is required.": "Se l'hai fatto tu, non devi fare nulla.",
+    "If it was not you, reset your password right away: it signs out every device.": "Se non l'hai fatto tu, reimposta subito la password: così tutti i dispositivi verranno disconnessi."
 }
