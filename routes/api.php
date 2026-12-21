@@ -18,7 +18,7 @@ use App\Http\Controllers\Settings\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [RegisteredUserController::class, 'store'])
-    ->middleware('throttle:6,1')
+    ->middleware('throttle:endpoint')
     ->name('register');
 
 Route::post('/login', [AccessTokenController::class, 'store'])
@@ -26,15 +26,15 @@ Route::post('/login', [AccessTokenController::class, 'store'])
     ->name('login');
 
 Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
-    ->middleware('throttle:6,1')
+    ->middleware('throttle:endpoint')
     ->name('password.email');
 
 Route::post('/reset-password', [NewPasswordController::class, 'store'])
-    ->middleware('throttle:6,1')
+    ->middleware('throttle:endpoint')
     ->name('password.store');
 
 Route::get('/email/verify/{id}/{hash}', EmailVerificationController::class)
-    ->middleware(['signed:relative', 'throttle:6,1'])
+    ->middleware(['signed:relative', 'throttle:endpoint'])
     ->name('verification.verify');
 
 Route::middleware('auth:sanctum')->group(function (): void {
@@ -52,7 +52,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->name('profile.destroy');
 
         Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-            ->middleware('throttle:6,1')
+            ->middleware('throttle:endpoint')
             ->name('verification.send');
 
         Route::put('/user/password', [PasswordController::class, 'update'])
@@ -61,7 +61,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
         Route::get('/user/tokens', [TokenController::class, 'index'])->name('tokens.index');
         Route::post('/user/tokens', [TokenController::class, 'store'])
-            ->middleware(['throttle:6,1', 'verified'])
+            ->middleware(['throttle:endpoint', 'verified'])
             ->name('tokens.store');
         Route::delete('/user/tokens/{token}', [TokenController::class, 'destroy'])->name('tokens.destroy');
 
@@ -72,7 +72,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->middleware('throttle:current-password')
             ->name('two-factor.destroy');
         Route::post('/user/two-factor/confirmation', [TwoFactorConfirmationController::class, 'store'])
-            ->middleware(['throttle:6,1', 'verified'])
+            ->middleware(['throttle:endpoint', 'verified'])
             ->name('two-factor.confirmation.store');
         Route::post('/user/two-factor/recovery-codes', [RecoveryCodeController::class, 'store'])
             ->middleware('throttle:current-password')

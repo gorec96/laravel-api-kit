@@ -85,6 +85,18 @@ test('the email is not verified with an expired link', function (): void {
     $this->getJson($path)->assertForbidden();
 });
 
+test('different links opened from one address count on the same limit', function (): void {
+    $paths = User::factory()->unverified()->count(7)->create()->map(fn (User $user): string => verificationPath($user));
+
+    foreach ($paths->take(6) as $path) {
+        $this->getJson($path)->assertOk();
+    }
+
+    $this->getJson($paths->last())->assertTooManyRequests();
+
+    $this->postJson('/api/v1/forgot-password')->assertUnprocessable();
+});
+
 test('a new verification link can be requested', function (): void {
     Notification::fake();
 

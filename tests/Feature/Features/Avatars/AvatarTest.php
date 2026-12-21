@@ -125,6 +125,26 @@ test('an unverified account can still upload and delete its avatar', function ()
     expect(Avatar::query()->count())->toBe(0);
 });
 
+test('a seventh upload in a minute is refused', function (): void {
+    Sanctum::actingAs($this->user, ['*']);
+
+    foreach (range(1, 6) as $ignored) {
+        $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)(200, 100)])->assertNoContent();
+    }
+
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)(200, 100)])->assertTooManyRequests();
+});
+
+test('creating six tokens does not hold up an upload', function (): void {
+    Sanctum::actingAs($this->user, ['*']);
+
+    foreach (range(1, 6) as $ignored) {
+        $this->postJson('/api/v1/user/tokens', ['name' => 'agent', 'abilities' => [TokenAbility::ReadProfile->value]])->assertCreated();
+    }
+
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertNoContent();
+});
+
 test('a user without an avatar gets a 404', function (): void {
     Sanctum::actingAs($this->user, ['*']);
 

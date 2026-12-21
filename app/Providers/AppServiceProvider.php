@@ -18,6 +18,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -137,6 +138,14 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRateLimiting(): void
     {
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)->by($request->user()->id ?? $request->ip()));
+
+        // Keyed by the route's methods and URI pattern, never its path: every signed verification link counts on one counter...
+        RateLimiter::for('endpoint', function (Request $request): Limit {
+            $route = $request->route();
+            $endpoint = $route instanceof Route ? implode('|', $route->methods()).' '.$route->uri() : throw new LogicException('Only routes can be rate limited per endpoint.');
+
+            return Limit::perMinute(6)->by($endpoint.'|'.($request->user()->id ?? $request->ip()));
+        });
 
         RateLimiter::for('login', function (Request $request): Limit {
             $throttleKey = Str::transliterate(Str::lower($request->string('email')->toString()).'|'.$request->ip());

@@ -14,7 +14,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     // Changing the profile needs a full access token, never a limited one...
     Route::middleware('abilities:*')->group(function (): void {
         Route::post('/user/avatar', [AvatarController::class, 'store'])
-            ->middleware('throttle:6,1')
+            ->middleware('throttle:endpoint')
             ->name('avatar.store');
         Route::delete('/user/avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
     });
