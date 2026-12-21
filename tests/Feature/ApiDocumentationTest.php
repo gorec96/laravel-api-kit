@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Schema;
+
 test('the openapi document is served locally', function (): void {
     app()->detectEnvironment(fn (): string => 'local');
 
@@ -29,6 +31,15 @@ test('the interactive reference is served locally, without a third-party proxy',
         ->assertOk()
         ->assertSee('Scalar.createApiReference', escape: false)
         ->assertDontSee('proxy.scalar.com');
+});
+
+test('the interactive reference answers two requests in a row without a stored session', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
+
+    $this->get('/docs/api')->assertOk();
+    $this->get('/docs/api')->assertOk();
+
+    expect(Schema::hasTable('sessions'))->toBeFalse();
 });
 
 test('the documentation is hidden outside the local environment', function (): void {
