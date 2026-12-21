@@ -120,7 +120,7 @@ User::firstWhere('email', 'you@example.com')->assignRole($admin);
 
 ### MCP Server
 
-With the `Mcp` feature, your application is itself an MCP server. `routes/ai.php` exposes `App\Features\Mcp\Mcp\Servers\AppServer` at `/mcp`, protected by the same Sanctum tokens as the rest of the API, so an agent always acts on behalf of a real user and can never see more than that user can.
+With the `Mcp` feature, your application is itself an MCP server. `routes/ai.php` exposes `App\Features\Mcp\Mcp\Servers\AppServer` at `/mcp`, protected by the same Sanctum tokens as the rest of the API, so an agent always acts on behalf of a real user and can never see more than that user can. Users who have not verified their email get a JSON `403` there, with the same message as when they create a token.
 
 ```bash
 php artisan make:mcp-tool ListOrdersTool
@@ -232,7 +232,7 @@ Links in emails point at your frontend, which completes the flow by calling the 
 
 Emails are sent in the user's language: pass `locale` (`en` or `it`) to `/register` or `PATCH /user`. Without it they use `APP_LOCALE`. The `User` implements Laravel's `HasLocalePreference`, so queued emails keep the language too. Supported languages are the cases of `App\Enums\Language`, with their translations in `lang/{locale}.json`. API errors and messages stay in English.
 
-Creating a token and turning two-factor authentication on need a verified email: unverified users get a JSON `403` with the message `Your email address is not verified.`. Everything else stays open to them, so someone who typed the wrong address can fix it and verify the right one: seeing and updating the profile, changing the email and asking for a new link, changing the password, signing out, deleting the account, listing and revoking tokens, turning two-factor authentication off and replacing the recovery codes. Signing in and registering still give them a token. Add the `verified` middleware to any other route that needs a verified email.
+Creating a token, turning two-factor authentication on and using the MCP server of the `Mcp` feature need a verified email: unverified users get a JSON `403` with the message `Your email address is not verified.`. Everything else stays open to them, so someone who typed the wrong address can fix it and verify the right one: seeing and updating the profile, changing the email and asking for a new link, changing the password, signing out, deleting the account, listing and revoking tokens, turning two-factor authentication off and replacing the recovery codes. Signing in and registering still give them a token. Add the `verified` middleware to any other route that needs a verified email.
 
 Accounts that never verify their email are deleted 7 days after they register, with everything stored about them, exactly like an account its owner deletes. The scheduler does it once a day, on a single server, without sending any email; until then the account can ask for a new link and use everything that does not need a verified email. Change the period with `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in days: anything but a positive whole number counts as 7.
 

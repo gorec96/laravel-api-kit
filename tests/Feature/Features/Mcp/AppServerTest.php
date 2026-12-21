@@ -40,6 +40,44 @@ test('the mcp endpoint lists tools for token holders', function (): void {
     ])->assertOk()->assertJsonPath('result.tools.0.name', 'current-user-tool');
 });
 
+test('unverified users can not use the mcp endpoint until they verify their email', function (): void {
+    $user = User::factory()->unverified()->create();
+    $token = $user->createToken('agent')->plainTextToken;
+    $call = [
+        'jsonrpc' => '2.0',
+        'id' => 1,
+        'method' => 'tools/call',
+        'params' => ['name' => 'current-user-tool', 'arguments' => []],
+    ];
+
+    $this->withToken($token)->postJson('/mcp', $call)
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Your email address is not verified.')
+        ->assertJsonMissingPath('result')
+        ->assertHeaderMissing('WWW-Authenticate')
+        ->assertDontSee($user->email);
+
+    $user->markEmailAsVerified();
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($token)->postJson('/mcp', $call)
+        ->assertOk()
+        ->assertJsonPath('result.structuredContent.email', $user->email);
+});
+
+test('unverified users get json from the mcp endpoint even when they prefer a stream', function (): void {
+    $token = User::factory()->unverified()->create()->createToken('agent')->plainTextToken;
+
+    $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0',
+        'id' => 1,
+        'method' => 'tools/list',
+    ], ['Accept' => 'text/event-stream, application/json'])
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Your email address is not verified.')
+        ->assertJsonMissingPath('result');
+});
+
 test('tools are hidden from tokens without the ability they need', function (): void {
     $token = User::factory()->create()->createToken('agent', ['unknown:ability'])->plainTextToken;
 

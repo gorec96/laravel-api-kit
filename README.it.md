@@ -120,7 +120,7 @@ User::firstWhere('email', 'you@example.com')->assignRole($admin);
 
 ### Server MCP
 
-Con la feature `Mcp` la tua applicazione è essa stessa un server MCP. `routes/ai.php` espone `App\Features\Mcp\Mcp\Servers\AppServer` su `/mcp`, protetto dagli stessi token Sanctum del resto dell'API, così un agente agisce sempre per conto di un utente reale e non può mai vedere più di quanto vede quell'utente.
+Con la feature `Mcp` la tua applicazione è essa stessa un server MCP. `routes/ai.php` espone `App\Features\Mcp\Mcp\Servers\AppServer` su `/mcp`, protetto dagli stessi token Sanctum del resto dell'API, così un agente agisce sempre per conto di un utente reale e non può mai vedere più di quanto vede quell'utente. Gli utenti che non hanno verificato l'email ricevono lì un `403` in JSON, con lo stesso messaggio di quando creano un token.
 
 ```bash
 php artisan make:mcp-tool ListOrdersTool
@@ -232,7 +232,7 @@ I link nelle email puntano al tuo frontend, che completa il flusso chiamando l'A
 
 Le email sono inviate nella lingua dell'utente: passa `locale` (`en` o `it`) a `/register` o a `PATCH /user`. Senza, usano `APP_LOCALE`. Lo `User` implementa `HasLocalePreference` di Laravel, così anche le email in coda mantengono la lingua. Le lingue supportate sono i case di `App\Enums\Language`, con le traduzioni in `lang/{locale}.json`. Errori e messaggi dell'API restano in inglese.
 
-Creare un token e attivare l'autenticazione a due fattori richiedono un'email verificata: gli utenti non verificati ricevono un `403` in JSON con il messaggio `Your email address is not verified.`. Tutto il resto resta loro aperto, così chi ha scritto l'indirizzo sbagliato può correggerlo e verificare quello giusto: vedere e aggiornare il profilo, cambiare l'email e chiedere un nuovo link, cambiare la password, uscire, eliminare l'account, elencare e revocare i token, disattivare l'autenticazione a due fattori e sostituire i codici di recupero. Accesso e registrazione danno comunque loro un token. Aggiungi il middleware `verified` a ogni altra rotta che richiede un'email verificata.
+Creare un token, attivare l'autenticazione a due fattori e usare il server MCP della feature `Mcp` richiedono un'email verificata: gli utenti non verificati ricevono un `403` in JSON con il messaggio `Your email address is not verified.`. Tutto il resto resta loro aperto, così chi ha scritto l'indirizzo sbagliato può correggerlo e verificare quello giusto: vedere e aggiornare il profilo, cambiare l'email e chiedere un nuovo link, cambiare la password, uscire, eliminare l'account, elencare e revocare i token, disattivare l'autenticazione a due fattori e sostituire i codici di recupero. Accesso e registrazione danno comunque loro un token. Aggiungi il middleware `verified` a ogni altra rotta che richiede un'email verificata.
 
 Gli account che non verificano mai l'email vengono cancellati 7 giorni dopo la registrazione, con tutto ciò che contengono, esattamente come un account eliminato dal suo proprietario. Lo fa lo scheduler una volta al giorno, su un solo server, senza mandare email; fino ad allora l'account può chiedere un nuovo link e usare tutto ciò che non richiede un'email verificata. Cambia il periodo con `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in giorni: qualunque valore che non sia un numero intero positivo vale 7.
 
