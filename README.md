@@ -234,6 +234,8 @@ Emails are sent in the user's language: pass `locale` (`en` or `it`) to `/regist
 
 Unverified users can use every endpoint. Add the `verified` middleware to the routes that need a verified email: unverified users get a JSON `403`.
 
+Accounts that never verify their email are deleted 7 days after they register, with everything stored about them, exactly like an account its owner deletes. The scheduler does it once a day, on a single server, without sending any email; until then the account works as usual and can ask for a new link. Change the period with `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in days: anything but a positive whole number counts as 7.
+
 ### Security alerts
 
 Users get an email, in their language, whenever someone signs in, creates an API token, changes or resets the password, asks to change the email address, turns two-factor authentication on or off, or replaces the recovery codes. The email change alert goes to the current address, even once the change went through, and is sent whether or not another account uses the new one. Alerts go only to a verified address, so nobody can flood someone else's inbox by registering it and signing in again and again. Changing or resetting the password, or turning two-factor authentication on, also cancels a pending email change, so the advice the emails give, resetting the password, really stops a change someone else started. The emails say what happened and how to react, never which device or token, since their names are chosen by the client. The events are the cases of `App\Enums\SecurityEvent`, sent with the `App\Notifications\SecurityAlert` notification.
@@ -326,6 +328,7 @@ composer test:types  # Static analysis
 | --- | --- | --- |
 | `FRONTEND_URL` | `http://localhost:3000` | Where password reset and email verification links point |
 | `SANCTUM_EXPIRATION` | `43200` | Token lifetime in minutes |
+| `AUTH_UNVERIFIED_ACCOUNT_DAYS` | `7` | Days before an account that never verified its email is deleted |
 | `QUEUE_CONNECTION` | `database` | Where queued jobs and emails run |
 
 Verification and password reset emails go through the queue, so a slow or failing mail server never holds up a request. Pick the driver with `QUEUE_CONNECTION`, the code stays the same:

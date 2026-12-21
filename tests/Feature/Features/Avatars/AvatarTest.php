@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\DeleteUnverifiedUsers;
 use App\Enums\TokenAbility;
 use App\Features\Avatars\Models\Avatar;
 use App\Models\User;
@@ -176,6 +177,19 @@ test('deleting the account erases its avatar and the file', function (): void {
     $this->deleteJson('/api/v1/user', ['password' => 'password'])->assertNoContent();
 
     expect(Avatar::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+test('the cleanup of unverified accounts erases their avatar and the file', function (): void {
+    $user = User::factory()->unverified()->create(['created_at' => now()->subDays(8)]);
+    Sanctum::actingAs($user, ['*']);
+
+    $this->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertNoContent();
+
+    resolve(DeleteUnverifiedUsers::class)->handle();
+
+    expect($user->fresh())->toBeNull()
+        ->and(Avatar::query()->count())->toBe(0)
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 

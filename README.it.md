@@ -234,6 +234,8 @@ Le email sono inviate nella lingua dell'utente: passa `locale` (`en` o `it`) a `
 
 Gli utenti non verificati possono usare ogni endpoint. Aggiungi il middleware `verified` alle rotte che richiedono un'email verificata: gli utenti non verificati ricevono un `403` in JSON.
 
+Gli account che non verificano mai l'email vengono cancellati 7 giorni dopo la registrazione, con tutto ciò che contengono, esattamente come un account eliminato dal suo proprietario. Lo fa lo scheduler una volta al giorno, su un solo server, senza mandare email; fino ad allora l'account funziona come sempre e può chiedere un nuovo link. Cambia il periodo con `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in giorni: qualunque valore che non sia un numero intero positivo vale 7.
+
 ### Avvisi di sicurezza
 
 Gli utenti ricevono un'email, nella loro lingua, ogni volta che qualcuno accede, crea un token API, cambia o reimposta la password, chiede di cambiare l'indirizzo email, attiva o disattiva l'autenticazione a due fattori, o sostituisce i codici di recupero. L'avviso di cambio email va all'indirizzo attuale, anche se nel frattempo il cambio è andato a buon fine, e parte sia che un altro account usi il nuovo indirizzo sia che no. Gli avvisi partono solo verso un indirizzo verificato, così nessuno può riempire la casella di un altro registrandola e accedendo di continuo. Cambiare o reimpostare la password, o attivare l'autenticazione a due fattori, annulla anche un cambio email in sospeso, così il consiglio delle email, reimpostare la password, ferma davvero un cambio avviato da qualcun altro. Le email dicono cosa è successo e come reagire, mai quale dispositivo o token, perché i loro nomi li sceglie il client. Gli eventi sono i case di `App\Enums\SecurityEvent`, inviati con la notifica `App\Notifications\SecurityAlert`.
@@ -326,6 +328,7 @@ composer test:types  # Static analysis
 | --- | --- | --- |
 | `FRONTEND_URL` | `http://localhost:3000` | Dove puntano i link di reset della password e di verifica dell'email |
 | `SANCTUM_EXPIRATION` | `43200` | Durata dei token in minuti |
+| `AUTH_UNVERIFIED_ACCOUNT_DAYS` | `7` | Giorni prima che un account che non ha mai verificato l'email venga cancellato |
 | `QUEUE_CONNECTION` | `database` | Dove girano i job e le email in coda |
 
 Le email di verifica e di reset della password passano dalla coda, così un server di posta lento o guasto non blocca mai una richiesta. Scegli il driver con `QUEUE_CONNECTION`, il codice resta lo stesso:

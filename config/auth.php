@@ -116,4 +116,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Unverified Account Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Here you may define the number of days an account that never verified
+    | its email address is kept before a daily job deletes it, with all it
+    | holds. Anything but a positive whole number of days counts as seven.
+    |
+    */
+
+    'unverified_account_days' => env('AUTH_UNVERIFIED_ACCOUNT_DAYS', 7),
+
 ];
