@@ -193,7 +193,10 @@ This project keeps what agents learn as plain Markdown files, so any coding agen
 - `.ai/memory/`: project memory, committed. It holds what every teammate needs.
 - `.ai/memory.local/`: personal memory, git-ignored. It holds how this user wants to work and be answered.
 
-**Read.** At the start of every session read both `MEMORY.md` indexes, one line per area. Before working on an area, read its file.
+**Read.** Both `MEMORY.md` indexes, one line per area, are imported below, so Claude Code loads them into every session and every subagent; an agent that does not expand `@` imports reads them at the start of every session. Before working on an area, read its file.
+
+@.ai/memory.local/MEMORY.md
+@.ai/memory/MEMORY.md
 
 **Write without being asked** when the user states a preference or corrects you, when a decision is taken together with its reason, when a term gets clarified, or when something non-obvious bites. One question picks the folder: would a teammate need it? If yes, it goes in `.ai/memory/`; if not, in `.ai/memory.local/`.
 
@@ -207,7 +210,7 @@ This project keeps what agents learn as plain Markdown files, so any coding agen
 ## Terms
 
 ### {Term}
-{Definition, at most 3 sentences. Cross-reference other terms in **bold**.}
+{Definition: what the word means and what tells it apart from its neighbours, about 3 sentences. Cross-reference other terms in **bold**.}
 _Avoid_: {synonyms not to use, each with a short reason}
 
 ## Decisions
@@ -225,7 +228,7 @@ _Avoid_: {synonyms not to use, each with a short reason}
 
 Only the `### ` headings are terms. A section with nothing in it is left out.
 
-**Index.** `MEMORY.md` has one line per area, in this form: `- [{Area}]({area}.md): {what it covers} · terms: {Term}, {Term}`, leaving out the `· terms:` part when the area has none. Add or update the line whenever an area file changes.
+**Index.** `MEMORY.md` has one line per area, in this form: `- [{Area}]({area}.md): {what it covers}`. The terms are the `### ` headings of the area files: `grep -H '^### ' .ai/memory/*.md` lists them. Add or update the line whenever an area file changes.
 
 **Keep it true.** Update an existing entry instead of adding a near-duplicate, and delete an entry that turned out to be wrong. Never write secrets, credentials or personal data about customers: `.ai/memory/` is committed. Don't save what the repository already records: code structure, git history, specs and task files under `.ai/features/`, or rules already written in this file or in CLAUDE.md. Entry prose follows the language code in `.ai/.language`.
 <!-- /sdd:memory -->
