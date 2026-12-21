@@ -340,7 +340,7 @@ Verification and password reset emails go through the queue, so a slow or failin
 | `deferred` | None | No worker: jobs run in the same process after the response is sent, and are lost if it dies |
 | `sync` | None | Tests only: jobs run inside the request again |
 
-Rate limits are defined in `App\Providers\AppServiceProvider`: 60 requests per minute for the API, 5 login attempts per minute per email and IP, 5 current password attempts per minute per account (changing the password and deleting the account share them, and only full tokens use them up), 6 per minute for the other sensitive endpoints. In production, passwords must be at least 12 characters, mixed case, with numbers and symbols, and not found in known data breaches.
+Rate limits are defined in `App\Providers\AppServiceProvider`: 60 requests per minute for the API, 5 login attempts per minute per email and IP, 5 current password attempts per minute per account (changing the password, deleting the account and the two-factor endpoints that ask for the password, which are setting it up, turning it off and generating new recovery codes, share them on purpose, so someone guessing the password gets 5 attempts in all, not 5 per endpoint, and only full tokens use them up), 6 per minute for the other sensitive endpoints, each with its own counter, per user or per IP address for guests. In production, passwords must be at least 12 characters, mixed case, with numbers and symbols, and not found in known data breaches.
 
 ## Design Notes
 

@@ -340,7 +340,7 @@ Le email di verifica e di reset della password passano dalla coda, così un serv
 | `deferred` | Nessuno | Nessun worker: i job girano nello stesso processo dopo l'invio della risposta, e vanno persi se il processo muore |
 | `sync` | Nessuno | Solo nei test: i job tornano a girare dentro la richiesta |
 
-I rate limit sono definiti in `App\Providers\AppServiceProvider`: 60 richieste al minuto per l'API, 5 tentativi di login al minuto per email e IP, 5 tentativi al minuto per account con la password attuale (cambio password ed eliminazione dell'account li condividono, e li consumano solo i token completi), 6 al minuto per gli altri endpoint sensibili. In produzione le password devono avere almeno 12 caratteri, maiuscole e minuscole, numeri e simboli, e non comparire in data breach noti.
+I rate limit sono definiti in `App\Providers\AppServiceProvider`: 60 richieste al minuto per l'API, 5 tentativi di login al minuto per email e IP, 5 tentativi al minuto per account con la password attuale (cambio password, eliminazione dell'account e gli endpoint della verifica in due passaggi che chiedono la password, cioè attivazione, disattivazione e nuovi codici di recupero, li condividono apposta, così chi prova a indovinare la password ha 5 tentativi in tutto, non 5 per endpoint, e li consumano solo i token completi), 6 al minuto per gli altri endpoint sensibili, ciascuno con il proprio contatore, per utente o per indirizzo IP per chi non ha fatto l'accesso. In produzione le password devono avere almeno 12 caratteri, maiuscole e minuscole, numeri e simboli, e non comparire in data breach noti.
 
 ## Note di design
 
