@@ -115,6 +115,16 @@ test('the avatar can be deleted with its file', function (): void {
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
+test('an unverified account can still upload and delete its avatar', function (): void {
+    $user = User::factory()->unverified()->create();
+    $token = $user->createToken('laptop')->plainTextToken;
+
+    $this->withToken($token)->post('/api/v1/user/avatar', ['avatar' => ($this->photo)()])->assertNoContent();
+    $this->withToken($token)->delete('/api/v1/user/avatar')->assertNoContent();
+
+    expect(Avatar::query()->count())->toBe(0);
+});
+
 test('a user without an avatar gets a 404', function (): void {
     Sanctum::actingAs($this->user, ['*']);
 
