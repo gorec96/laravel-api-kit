@@ -61,18 +61,18 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
         Route::get('/user/tokens', [TokenController::class, 'index'])->name('tokens.index');
         Route::post('/user/tokens', [TokenController::class, 'store'])
-            ->middleware('throttle:6,1')
+            ->middleware(['throttle:6,1', 'verified'])
             ->name('tokens.store');
         Route::delete('/user/tokens/{token}', [TokenController::class, 'destroy'])->name('tokens.destroy');
 
         Route::post('/user/two-factor', [TwoFactorController::class, 'store'])
-            ->middleware('throttle:current-password')
+            ->middleware(['throttle:current-password', 'verified'])
             ->name('two-factor.store');
         Route::delete('/user/two-factor', [TwoFactorController::class, 'destroy'])
             ->middleware('throttle:current-password')
             ->name('two-factor.destroy');
         Route::post('/user/two-factor/confirmation', [TwoFactorConfirmationController::class, 'store'])
-            ->middleware('throttle:6,1')
+            ->middleware(['throttle:6,1', 'verified'])
             ->name('two-factor.confirmation.store');
         Route::post('/user/two-factor/recovery-codes', [RecoveryCodeController::class, 'store'])
             ->middleware('throttle:current-password')

@@ -161,6 +161,44 @@ test('a limited token can not touch two-factor authentication', function (): voi
     expect($user->pendingTwoFactorSecret())->toBeNull();
 });
 
+test('an unverified account can not set up two-factor authentication', function (): void {
+    $user = User::factory()->unverified()->create();
+
+    $this->withToken($user->createToken('laptop')->plainTextToken)
+        ->postJson('/api/v1/user/two-factor', ['password' => 'password'])
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Your email address is not verified.');
+
+    expect($user->pendingTwoFactorSecret())->toBeNull();
+});
+
+test('an unverified account can not turn two-factor authentication on, even with a setup waiting', function (): void {
+    $user = User::factory()->unverified()->create();
+    $secret = new Google2FA()->generateSecretKey(32);
+    Cache::put($user->pendingTwoFactorSecretCacheKey(), Crypt::encryptString($secret));
+
+    $this->withToken($user->createToken('laptop')->plainTextToken)
+        ->postJson('/api/v1/user/two-factor/confirmation', ['code' => ($this->code)($secret)])
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Your email address is not verified.');
+
+    expect($user->fresh()->hasTwoFactorEnabled())->toBeFalse()
+        ->and($user->fresh()->two_factor_secret)->toBeNull();
+});
+
+test('an unverified account with two-factor authentication on can still turn it off or replace the recovery codes', function (string $method, string $uri, int $status): void {
+    Notification::fake();
+
+    $user = User::factory()->withTwoFactor()->unverified()->create();
+
+    $this->withToken($user->createToken('laptop')->plainTextToken)
+        ->json($method, $uri, ['password' => 'password', 'code' => ($this->code)($user->two_factor_secret)])
+        ->assertStatus($status);
+})->with([
+    'turn it off' => ['DELETE', '/api/v1/user/two-factor', 204],
+    'replace the recovery codes' => ['POST', '/api/v1/user/two-factor/recovery-codes', 201],
+]);
+
 test('new recovery codes replace the old ones', function (): void {
     Notification::fake();
 

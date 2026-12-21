@@ -67,7 +67,7 @@ test('other throttled requests and limited tokens do not use up the current pass
     Sanctum::actingAs($user, ['*']);
 
     foreach (range(1, 5) as $ignored) {
-        $this->postJson('/api/v1/user/tokens', ['name' => 'agent', 'abilities' => [TokenAbility::ReadProfile->value]])->assertCreated();
+        $this->postJson('/api/v1/user/tokens', ['name' => 'agent', 'abilities' => [TokenAbility::ReadProfile->value]])->assertForbidden();
     }
 
     $this->postJson('/api/v1/email/verification-notification')->assertAccepted();

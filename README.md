@@ -163,10 +163,10 @@ All endpoints are prefixed with `/api/v1`.
 | `DELETE` | `/user` | Full token | Delete the account (requires `password`) |
 | `PUT` | `/user/password` | Full token | Change the password, signing out other devices |
 | `GET` | `/user/tokens` | Full token | List the user's tokens, paginated |
-| `POST` | `/user/tokens` | Full token | Create a token limited to some abilities |
+| `POST` | `/user/tokens` | Full token, verified email | Create a token limited to some abilities |
 | `DELETE` | `/user/tokens/{token}` | Full token | Revoke one token |
-| `POST` | `/user/two-factor` | Full token | Start setting up two-factor authentication (requires `password`) |
-| `POST` | `/user/two-factor/confirmation` | Full token | Turn it on with a `code` from the app, and get the recovery codes |
+| `POST` | `/user/two-factor` | Full token, verified email | Start setting up two-factor authentication (requires `password`) |
+| `POST` | `/user/two-factor/confirmation` | Full token, verified email | Turn it on with a `code` from the app, and get the recovery codes |
 | `POST` | `/user/two-factor/recovery-codes` | Full token | Replace the recovery codes (requires `password`, and `code` or `recovery_code`) |
 | `DELETE` | `/user/two-factor` | Full token | Turn it off (requires `password`, and `code` or `recovery_code`) |
 
@@ -232,9 +232,9 @@ Links in emails point at your frontend, which completes the flow by calling the 
 
 Emails are sent in the user's language: pass `locale` (`en` or `it`) to `/register` or `PATCH /user`. Without it they use `APP_LOCALE`. The `User` implements Laravel's `HasLocalePreference`, so queued emails keep the language too. Supported languages are the cases of `App\Enums\Language`, with their translations in `lang/{locale}.json`. API errors and messages stay in English.
 
-Unverified users can use every endpoint. Add the `verified` middleware to the routes that need a verified email: unverified users get a JSON `403`.
+Creating a token and turning two-factor authentication on need a verified email: unverified users get a JSON `403` with the message `Your email address is not verified.`. Everything else stays open to them, so someone who typed the wrong address can fix it and verify the right one: seeing and updating the profile, changing the email and asking for a new link, changing the password, signing out, deleting the account, listing and revoking tokens, turning two-factor authentication off and replacing the recovery codes. Signing in and registering still give them a token. Add the `verified` middleware to any other route that needs a verified email.
 
-Accounts that never verify their email are deleted 7 days after they register, with everything stored about them, exactly like an account its owner deletes. The scheduler does it once a day, on a single server, without sending any email; until then the account works as usual and can ask for a new link. Change the period with `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in days: anything but a positive whole number counts as 7.
+Accounts that never verify their email are deleted 7 days after they register, with everything stored about them, exactly like an account its owner deletes. The scheduler does it once a day, on a single server, without sending any email; until then the account can ask for a new link and use everything that does not need a verified email. Change the period with `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in days: anything but a positive whole number counts as 7.
 
 ### Security alerts
 
@@ -263,7 +263,7 @@ curl "http://localhost:8000/api/v1/user?fields[users]=name,email" -H "Authorizat
 
 Lists are paginated with Laravel's paginator (`?page=2`), which adds `links` (`first`, `last`, `prev`, `next`) and `meta` (`current_page`, `per_page`, `total`, ...) next to `data`.
 
-Errors use Laravel's JSON format and are always JSON, even when the client doesn't send an `Accept` header: a `message`, plus an `errors` bag keyed by field for `422` validation errors. Guests get `401`, tokens without the needed ability `403`, rate limited clients `429`.
+Errors use Laravel's JSON format and are always JSON, even when the client doesn't send an `Accept` header: a `message`, plus an `errors` bag keyed by field for `422` validation errors. Guests get `401`, tokens without the needed ability `403`, unverified users on a route that needs a verified email `403`, rate limited clients `429`.
 
 Every response carries a `Request-Id` header (exposed to browsers through CORS). The same ID is attached to every log entry written during the request and to the jobs it queues, through Laravel's [Context](https://laravel.com/docs/context), so an error a client reports can be found in the logs.
 

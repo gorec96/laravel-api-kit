@@ -163,10 +163,10 @@ Tutti gli endpoint hanno il prefisso `/api/v1`.
 | `DELETE` | `/user` | Token completo | Elimina l'account (richiede `password`) |
 | `PUT` | `/user/password` | Token completo | Cambia la password, disconnettendo gli altri dispositivi |
 | `GET` | `/user/tokens` | Token completo | Elenca i token dell'utente, paginati |
-| `POST` | `/user/tokens` | Token completo | Crea un token limitato ad alcune ability |
+| `POST` | `/user/tokens` | Token completo, email verificata | Crea un token limitato ad alcune ability |
 | `DELETE` | `/user/tokens/{token}` | Token completo | Revoca un token |
-| `POST` | `/user/two-factor` | Token completo | Inizia a configurare l'autenticazione a due fattori (richiede `password`) |
-| `POST` | `/user/two-factor/confirmation` | Token completo | La attiva con un `code` dall'app, e restituisce i codici di recupero |
+| `POST` | `/user/two-factor` | Token completo, email verificata | Inizia a configurare l'autenticazione a due fattori (richiede `password`) |
+| `POST` | `/user/two-factor/confirmation` | Token completo, email verificata | La attiva con un `code` dall'app, e restituisce i codici di recupero |
 | `POST` | `/user/two-factor/recovery-codes` | Token completo | Sostituisce i codici di recupero (richiede `password`, e `code` o `recovery_code`) |
 | `DELETE` | `/user/two-factor` | Token completo | La disattiva (richiede `password`, e `code` o `recovery_code`) |
 
@@ -232,9 +232,9 @@ I link nelle email puntano al tuo frontend, che completa il flusso chiamando l'A
 
 Le email sono inviate nella lingua dell'utente: passa `locale` (`en` o `it`) a `/register` o a `PATCH /user`. Senza, usano `APP_LOCALE`. Lo `User` implementa `HasLocalePreference` di Laravel, così anche le email in coda mantengono la lingua. Le lingue supportate sono i case di `App\Enums\Language`, con le traduzioni in `lang/{locale}.json`. Errori e messaggi dell'API restano in inglese.
 
-Gli utenti non verificati possono usare ogni endpoint. Aggiungi il middleware `verified` alle rotte che richiedono un'email verificata: gli utenti non verificati ricevono un `403` in JSON.
+Creare un token e attivare l'autenticazione a due fattori richiedono un'email verificata: gli utenti non verificati ricevono un `403` in JSON con il messaggio `Your email address is not verified.`. Tutto il resto resta loro aperto, così chi ha scritto l'indirizzo sbagliato può correggerlo e verificare quello giusto: vedere e aggiornare il profilo, cambiare l'email e chiedere un nuovo link, cambiare la password, uscire, eliminare l'account, elencare e revocare i token, disattivare l'autenticazione a due fattori e sostituire i codici di recupero. Accesso e registrazione danno comunque loro un token. Aggiungi il middleware `verified` a ogni altra rotta che richiede un'email verificata.
 
-Gli account che non verificano mai l'email vengono cancellati 7 giorni dopo la registrazione, con tutto ciò che contengono, esattamente come un account eliminato dal suo proprietario. Lo fa lo scheduler una volta al giorno, su un solo server, senza mandare email; fino ad allora l'account funziona come sempre e può chiedere un nuovo link. Cambia il periodo con `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in giorni: qualunque valore che non sia un numero intero positivo vale 7.
+Gli account che non verificano mai l'email vengono cancellati 7 giorni dopo la registrazione, con tutto ciò che contengono, esattamente come un account eliminato dal suo proprietario. Lo fa lo scheduler una volta al giorno, su un solo server, senza mandare email; fino ad allora l'account può chiedere un nuovo link e usare tutto ciò che non richiede un'email verificata. Cambia il periodo con `AUTH_UNVERIFIED_ACCOUNT_DAYS`, in giorni: qualunque valore che non sia un numero intero positivo vale 7.
 
 ### Avvisi di sicurezza
 
@@ -263,7 +263,7 @@ curl "http://localhost:8000/api/v1/user?fields[users]=name,email" -H "Authorizat
 
 Le liste sono paginate con il paginator di Laravel (`?page=2`), che aggiunge `links` (`first`, `last`, `prev`, `next`) e `meta` (`current_page`, `per_page`, `total`, ...) accanto a `data`.
 
-Gli errori usano il formato JSON di Laravel e sono sempre JSON, anche quando il client non manda l'header `Accept`: un `message`, più un oggetto `errors` con una chiave per campo negli errori di validazione `422`. Gli ospiti ricevono `401`, i token senza l'ability necessaria `403`, i client oltre il rate limit `429`.
+Gli errori usano il formato JSON di Laravel e sono sempre JSON, anche quando il client non manda l'header `Accept`: un `message`, più un oggetto `errors` con una chiave per campo negli errori di validazione `422`. Gli ospiti ricevono `401`, i token senza l'ability necessaria `403`, gli utenti non verificati sulle rotte che richiedono un'email verificata `403`, i client oltre il rate limit `429`.
 
 Ogni risposta ha un header `Request-Id` (esposto ai browser tramite CORS). Lo stesso ID è allegato a ogni riga di log scritta durante la richiesta e ai job che mette in coda, tramite il [Context](https://laravel.com/docs/context) di Laravel, così un errore segnalato da un client si ritrova nei log.
 

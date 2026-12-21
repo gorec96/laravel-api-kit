@@ -191,3 +191,42 @@ test('an address taken while its link is opened fails like an invalid link', fun
 
     expect($user->fresh()->email)->toBe($user->email);
 });
+
+test('an unverified account can still manage itself and its tokens', function (string $method, string $uri, array $body, int $status): void {
+    Notification::fake();
+
+    $user = User::factory()->unverified()->create(['email' => 'wrong@example.com']);
+    $phone = $user->createToken('phone');
+
+    $this->withToken($user->createToken('laptop')->plainTextToken)
+        ->json($method, str_replace('{token}', (string) $phone->accessToken->id, $uri), $body)
+        ->assertStatus($status);
+})->with([
+    'show the profile' => ['GET', '/api/v1/user', [], 200],
+    'update the profile' => ['PATCH', '/api/v1/user', ['name' => 'Taylor', 'email' => 'wrong@example.com'], 200],
+    'ask to change the email' => ['PATCH', '/api/v1/user', ['name' => 'Taylor', 'email' => 'right@example.com'], 200],
+    'request a new link' => ['POST', '/api/v1/email/verification-notification', [], 202],
+    'change the password' => ['PUT', '/api/v1/user/password', ['current_password' => 'password', 'password' => 'new-password', 'password_confirmation' => 'new-password'], 204],
+    'list the tokens' => ['GET', '/api/v1/user/tokens', [], 200],
+    'revoke a token' => ['DELETE', '/api/v1/user/tokens/{token}', [], 204],
+    'sign out' => ['DELETE', '/api/v1/logout', [], 204],
+    'delete the account' => ['DELETE', '/api/v1/user', ['password' => 'password'], 204],
+]);
+
+test('a wrong address, corrected and verified, unlocks tokens and two-factor authentication', function (): void {
+    Notification::fake();
+
+    $user = User::factory()->unverified()->create(['email' => 'wrong@example.com']);
+    $token = $user->createToken('laptop')->plainTextToken;
+    $newToken = ['name' => 'agent', 'abilities' => [TokenAbility::ReadProfile->value]];
+
+    $this->withToken($token)->postJson('/api/v1/user/tokens', $newToken)->assertForbidden();
+
+    $this->withToken($token)->patchJson('/api/v1/user', ['name' => $user->name, 'email' => 'right@example.com'])->assertOk();
+    $this->getJson(verificationPath($user, Notification::sent($user, VerifyNewEmail::class)->last()))->assertOk();
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken($token)->postJson('/api/v1/user/tokens', $newToken)->assertCreated();
+    $this->withToken($token)->postJson('/api/v1/user/two-factor', ['password' => 'password'])->assertCreated();
+});

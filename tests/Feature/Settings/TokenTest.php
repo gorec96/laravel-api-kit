@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\TokenAbility;
 use App\Models\User;
+use Illuminate\Support\Facades\Notification;
 
 test('the user can list their tokens', function (): void {
     $user = User::factory()->create();
@@ -65,6 +66,32 @@ test('limited tokens can not manage the account', function (string $method, stri
     'delete the account' => ['DELETE', '/api/v1/user'],
     'list the tokens' => ['GET', '/api/v1/user/tokens'],
 ]);
+
+test('an unverified account can not create a token', function (): void {
+    Notification::fake();
+
+    $user = User::factory()->unverified()->create();
+
+    $this->withToken($user->createToken('laptop')->plainTextToken)
+        ->postJson('/api/v1/user/tokens', ['name' => 'agent', 'abilities' => [TokenAbility::ReadProfile->value]])
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Your email address is not verified.');
+
+    expect($user->tokens()->count())->toBe(1);
+
+    Notification::assertNothingSent();
+});
+
+test('a limited token of an unverified account is refused for what it may not do first', function (): void {
+    $user = User::factory()->unverified()->create();
+
+    $this->withToken($user->createToken('agent', [TokenAbility::ReadProfile->value])->plainTextToken)
+        ->postJson('/api/v1/user/tokens', ['name' => 'escalated', 'abilities' => [TokenAbility::ReadProfile->value]])
+        ->assertForbidden()
+        ->assertJsonPath('message', 'Invalid ability provided.');
+
+    expect($user->tokens()->count())->toBe(1);
+});
 
 test('limited tokens can not revoke tokens', function (): void {
     $user = User::factory()->create();
