@@ -25,7 +25,7 @@ Assume the database has already been leaked. Every column, row, cache entry, log
 
 #### Encrypt sensitive content
 
-- Use encrypted Eloquent casts for stored content that contains or can reasonably contain sensitive information: private message bodies, private free-text fields, and non-public personal or contact details.
+- Use encrypted Eloquent casts for stored content that contains or can reasonably contain sensitive information: private free-text fields, and non-public personal or contact details.
 - Ordinary operational metadata (timestamps, booleans, counters, foreign keys, status enums, routine preferences such as `locale`) uses normal column types and casts.
 - Encrypted content must not have an unencrypted duplicate for searching or indexing.
 
@@ -38,7 +38,7 @@ Assume the database has already been leaked. Every column, row, cache entry, log
 #### Delete everything with the account
 
 - `App\Actions\DeleteUser` erases everything stored about a person. Any new table, column, or stored file that relates to a user must cascade on delete or be removed explicitly in `DeleteUser`, and be covered by `tests/Feature/Settings/ProfileTest.php`, or by the feature's own tests when it belongs to a feature in `app/Features`.
-- Polymorphic tables have no foreign key to cascade: `DeleteUser` deletes the user's `personal_access_tokens` itself. What a feature in `app/Features` stores is erased by the feature itself, never by `DeleteUser`: when an agent starts remembering conversations, the `Ai` feature must delete the user's `agent_conversations` and `agent_conversation_messages` from a `deleting` model event.
+- Polymorphic tables have no foreign key to cascade: `DeleteUser` deletes the user's `personal_access_tokens` itself. What a feature in `app/Features` stores is erased by the feature itself, never by `DeleteUser`.
 
 #### Third parties and uploads
 

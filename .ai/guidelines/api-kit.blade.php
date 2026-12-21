@@ -4,6 +4,7 @@ This application is an API only Laravel application. There is no frontend, no Bl
 
 - Clients authenticate with Sanctum personal access tokens: `Authorization: Bearer <token>`. Never add session or cookie based auth flows, CSRF endpoints or redirects. Guests get a JSON `401`.
 - Optional functionality (roles and permissions, and whatever comes next) lives in `app/Features/{Name}`, one self-contained folder per feature. The core never depends on it.
+- Use the framework and third-party packages as they ship. Do not rebind, decorate, extend or patch their internals (container bindings, internal classes, queries they build) to change their standard behavior: in 99% of cases it is the wrong move. Do it only for a very strong reason that no documented option or configuration can meet, and state that reason in the pull request.
 - Run `composer test` before finishing: it runs Rector (dry-run), Pint, Larastan (level max + strict rules), 100% type coverage and the test suite. Every PHP file declares `strict_types`.
 
 @scoped(['routes/**', 'bootstrap/app.php', 'app/Features/*/routes.php'])
