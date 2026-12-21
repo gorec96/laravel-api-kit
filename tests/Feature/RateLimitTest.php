@@ -82,6 +82,17 @@ test('an address that reaches the limit of one function can still use the others
     'reset the password' => 'password.store',
 ]);
 
+test('token creations refused with 403 for an unconfirmed account still use up the token counter only', function (): void {
+    Sanctum::actingAs(User::factory()->unverified()->create(), ['*']);
+
+    foreach (range(1, 6) as $ignored) {
+        ($this->call)('tokens.store')->assertForbidden();
+    }
+
+    ($this->call)('tokens.store')->assertTooManyRequests();
+    ($this->call)('verification.send')->assertAccepted();
+});
+
 test('every throttled route counts on a named limiter, never on a bare number shared with other routes', function (): void {
     $shared = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RegisteredRoute $route): bool => collect($route->gatherMiddleware())
